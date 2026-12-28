@@ -87,12 +87,12 @@ jobs:
         run: godot --headless --path . --verbose --export-debug "Android" build/ApexRush-0.8.0-debug.apk
 
       - name: Verify APK
-        run: test -s build/ApexRush-0.7.0-debug.apk
+        run: test -s build/ApexRush-0.8.0-debug.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: ApexRush-0.8.0-Android-APK
-          path: build/ApexRush-0.7.0-debug.apk
+          path: build/ApexRush-0.8.0-debug.apk
           if-no-files-found: error
           retention-days: 14
