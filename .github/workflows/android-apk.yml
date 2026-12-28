@@ -45,8 +45,8 @@ jobs:
           sed -i 's/window\/handheld\/orientation=1/window\/handheld\/orientation=0/' project.godot
           sed -i 's/screen\/orientation=1/screen\/orientation=0/' export_presets.cfg
           sed -i 's/architectures\/armeabi-v7a=false/architectures\/armeabi-v7a=true/' export_presets.cfg
-          sed -i 's/version\/code=1/version\/code=2/' export_presets.cfg
-          sed -i 's/version\/name="0.1.0"/version\/name="0.7.0"/' export_presets.cfg
+          sed -i 's/version\/code=1/version\/code=3/' export_presets.cfg
+          sed -i 's/version\/name="0.1.0"/version\/name="0.8.0"/' export_presets.cfg
           echo 'textures/vram_compression/import_etc2_astc=true' >> project.godot
           mkdir -p build
 
@@ -84,7 +84,7 @@ jobs:
         run: godot --headless --editor --path . --quit
 
       - name: Export Android debug APK
-        run: godot --headless --path . --verbose --export-debug "Android" build/ApexRush-0.7.0-debug.apk
+        run: godot --headless --path . --verbose --export-debug "Android" build/ApexRush-0.8.0-debug.apk
 
       - name: Verify APK
         run: test -s build/ApexRush-0.7.0-debug.apk
@@ -92,7 +92,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ApexRush-0.7.0-Android-APK
+          name: ApexRush-0.8.0-Android-APK
           path: build/ApexRush-0.7.0-debug.apk
           if-no-files-found: error
           retention-days: 14
