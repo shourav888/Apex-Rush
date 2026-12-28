@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'ApexRush_Milestone_0.7_Technical_Circuit_Aero.zip'
+      - 'apex_upgrade.patch.gz.b64'
       - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 
@@ -34,18 +34,19 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager 'platform-tools' 'platforms;android-34' 'build-tools;34.0.0' 'cmdline-tools;latest' 'cmake;3.10.2.4988404' 'ndk;23.2.8568313'
 
-      - name: Extract project into repository root
+      - name: Extract and patch project
         shell: bash
         run: |
           set -euo pipefail
-          unzip -q ApexRush_Milestone_0.7_Technical_Circuit_Aero.zip -d /tmp/apexrush
+          unzip -q ApexRush_Milestone_0.6_22_Car_Grid.zip -d /tmp/apexrush
+          base64 -d apex_upgrade.patch.gz.b64 | gunzip -c | patch -d /tmp/apexrush -p1
           rm -rf /tmp/apexrush/apex_project/.github
           cp -a /tmp/apexrush/apex_project/. .
           sed -i 's/window\/handheld\/orientation=1/window\/handheld\/orientation=0/' project.godot
           sed -i 's/screen\/orientation=1/screen\/orientation=0/' export_presets.cfg
           sed -i 's/architectures\/armeabi-v7a=false/architectures\/armeabi-v7a=true/' export_presets.cfg
+          sed -i 's/version\/code=1/version\/code=2/' export_presets.cfg
           sed -i 's/version\/name="0.1.0"/version\/name="0.7.0"/' export_presets.cfg
-          sed -i 's/var radius_x :=/var radius_x: float =/; s/var radius_z :=/var radius_z: float =/' apex_rush.gd
           echo 'textures/vram_compression/import_etc2_astc=true' >> project.godot
           mkdir -p build
 
