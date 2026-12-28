@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'ApexRush_Milestone_0.6_22_Car_Grid.zip'
+      - 'ApexRush_Milestone_0.7_Technical_Circuit_Aero.zip'
       - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 
@@ -32,21 +32,19 @@ jobs:
           echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
 
       - name: Install Android SDK packages
-        shell: bash
-        run: |
-          sdkmanager 'platform-tools' 'platforms;android-34' 'build-tools;34.0.0' 'cmdline-tools;latest' 'cmake;3.10.2.4988404' 'ndk;23.2.8568313'
+        run: sdkmanager 'platform-tools' 'platforms;android-34' 'build-tools;34.0.0' 'cmdline-tools;latest' 'cmake;3.10.2.4988404' 'ndk;23.2.8568313'
 
       - name: Extract project into repository root
         shell: bash
         run: |
           set -euo pipefail
-          unzip -q ApexRush_Milestone_0.6_22_Car_Grid.zip -d /tmp/apexrush
+          unzip -q ApexRush_Milestone_0.7_Technical_Circuit_Aero.zip -d /tmp/apexrush
           rm -rf /tmp/apexrush/apex_project/.github
           cp -a /tmp/apexrush/apex_project/. .
           sed -i 's/window\/handheld\/orientation=1/window\/handheld\/orientation=0/' project.godot
           sed -i 's/screen\/orientation=1/screen\/orientation=0/' export_presets.cfg
           sed -i 's/architectures\/armeabi-v7a=false/architectures\/armeabi-v7a=true/' export_presets.cfg
-          sed -i 's/version\/name="0.1.0"/version\/name="0.6.0"/' export_presets.cfg
+          sed -i 's/version\/name="0.1.0"/version\/name="0.7.0"/' export_presets.cfg
           sed -i 's/var radius_x :=/var radius_x: float =/; s/var radius_z :=/var radius_z: float =/' apex_rush.gd
           echo 'textures/vram_compression/import_etc2_astc=true' >> project.godot
           mkdir -p build
@@ -84,23 +82,16 @@ jobs:
       - name: Import and validate Godot project
         run: godot --headless --editor --path . --quit
 
-      - name: Diagnose Android export environment
-        shell: bash
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls -la "$ANDROID_HOME/platforms"
-          ls -la "$ANDROID_HOME/build-tools"
-          ls -la "$HOME/.local/share/godot/export_templates/4.4.1.stable"
-          ls -la "$HOME/.android/debug.keystore"
-          godot --headless --path . --verbose --export-debug "Android" build/ApexRush-0.6.0-debug.apk
+      - name: Export Android debug APK
+        run: godot --headless --path . --verbose --export-debug "Android" build/ApexRush-0.7.0-debug.apk
 
       - name: Verify APK
-        run: test -s build/ApexRush-0.6.0-debug.apk
+        run: test -s build/ApexRush-0.7.0-debug.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ApexRush-0.6.0-Android-APK
-          path: build/ApexRush-0.6.0-debug.apk
+          name: ApexRush-0.7.0-Android-APK
+          path: build/ApexRush-0.7.0-debug.apk
           if-no-files-found: error
           retention-days: 14
