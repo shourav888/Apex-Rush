@@ -1,0 +1,90 @@
+name: Build Apex Rush Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ApexRush_Milestone_0.6_22_Car_Grid.zip'
+      - '.github/workflows/android-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-debug-apk:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0' 'cmdline-tools;latest'
+
+      - name: Extract project into repository root
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -q ApexRush_Milestone_0.6_22_Car_Grid.zip -d /tmp/apexrush
+          rm -rf /tmp/apexrush/apex_project/.github
+          cp -a /tmp/apexrush/apex_project/. .
+          sed -i 's/window\/handheld\/orientation=1/window\/handheld\/orientation=0/' project.godot
+          sed -i 's/screen\/orientation=1/screen\/orientation=0/' export_presets.cfg
+          sed -i 's/version\/name="0.1.0"/version\/name="0.6.0"/' export_presets.cfg
+          mkdir -p build
+
+      - name: Install Godot 4.4.1 and Android export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          GODOT_VERSION="4.4.1"
+          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -O /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot-bin
+          sudo install -m 0755 /tmp/godot-bin/Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -O /tmp/templates.tpz
+          unzip -q /tmp/templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
+          godot --version
+
+      - name: Configure Android signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android" "$HOME/.config/godot"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+      - name: Import and validate Godot project
+        run: godot --headless --editor --path . --quit
+
+      - name: Export Android debug APK
+        run: godot --headless --path . --export-debug "Android" build/ApexRush-0.6.0-debug.apk
+
+      - name: Verify APK
+        run: test -s build/ApexRush-0.6.0-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ApexRush-0.6.0-Android-APK
+          path: build/ApexRush-0.6.0-debug.apk
+          if-no-files-found: error
+          retention-days: 14
