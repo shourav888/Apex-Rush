@@ -82,8 +82,15 @@ jobs:
       - name: Import and validate Godot project
         run: godot --headless --editor --path . --quit
 
-      - name: Export Android debug APK
-        run: godot --headless --path . --export-debug "Android" build/ApexRush-0.6.0-debug.apk
+      - name: Diagnose Android export environment
+        shell: bash
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls -la "$ANDROID_HOME/platforms"
+          ls -la "$ANDROID_HOME/build-tools"
+          ls -la "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          ls -la "$HOME/.android/debug.keystore"
+          godot --headless --path . --verbose --export-debug "Android" build/ApexRush-0.6.0-debug.apk
 
       - name: Verify APK
         run: test -s build/ApexRush-0.6.0-debug.apk
