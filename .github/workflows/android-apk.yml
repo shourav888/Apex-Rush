@@ -45,6 +45,7 @@ jobs:
           cp -a /tmp/apexrush/apex_project/. .
           sed -i 's/window\/handheld\/orientation=1/window\/handheld\/orientation=0/' project.godot
           sed -i 's/screen\/orientation=1/screen\/orientation=0/' export_presets.cfg
+          sed -i 's/architectures\/armeabi-v7a=false/architectures\/armeabi-v7a=true/' export_presets.cfg
           sed -i 's/version\/name="0.1.0"/version\/name="0.6.0"/' export_presets.cfg
           sed -i 's/var radius_x :=/var radius_x: float =/; s/var radius_z :=/var radius_z: float =/' apex_rush.gd
           echo 'textures/vram_compression/import_etc2_astc=true' >> project.godot
