@@ -47,6 +47,7 @@ jobs:
           sed -i 's/screen\/orientation=1/screen\/orientation=0/' export_presets.cfg
           sed -i 's/version\/name="0.1.0"/version\/name="0.6.0"/' export_presets.cfg
           sed -i 's/var radius_x :=/var radius_x: float =/; s/var radius_z :=/var radius_z: float =/' apex_rush.gd
+          echo 'textures/vram_compression/import_etc2_astc=true' >> project.godot
           mkdir -p build
 
       - name: Install Godot 4.4.1 and Android export templates
