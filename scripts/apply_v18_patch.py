@@ -12,13 +12,13 @@ s=s.replace(old,new,1)
 # Explicitly render the road from above and use a subtle procedural asphalt texture.
 needle="const trackW=5.2,roadN=1200,kerbN=4200;"
 inject=r"""const trackW=5.2,roadN=1200,kerbN=4200;
-const asphaltCanvas=document.createElement('canvas');asphaltCanvas.width=256;asphaltCanvas.height=256;
-const ax=asphaltCanvas.getContext('2d');ax.fillStyle='#30353b';ax.fillRect(0,0,256,256);
-let asphaltSeed=1922;const rand=()=>{asphaltSeed=(asphaltSeed*1664525+1013904223)>>>0;return asphaltSeed/4294967296};
+const apexV18Canvas=document.createElement('canvas');apexV18Canvas.width=256;apexV18Canvas.height=256;
+const ax=apexV18Canvas.getContext('2d');ax.fillStyle='#30353b';ax.fillRect(0,0,256,256);
+let apexV18Seed=1922;const rand=()=>{apexV18Seed=(apexV18Seed*1664525+1013904223)>>>0;return apexV18Seed/4294967296};
 for(let i=0;i<6200;i++){const v=rand(),x=rand()*256,y=rand()*256;ax.fillStyle=v>.5?'rgba(220,225,230,.055)':'rgba(0,0,0,.12)';ax.fillRect(x,y,1+rand()*2,1+rand()*2)}
 for(let i=0;i<24;i++){ax.strokeStyle='rgba(210,215,220,.025)';ax.lineWidth=1;ax.beginPath();ax.moveTo(rand()*256,0);ax.lineTo(rand()*256,256);ax.stroke()}
-const asphaltTexture=new THREE.CanvasTexture(asphaltCanvas);asphaltTexture.wrapS=THREE.RepeatWrapping;asphaltTexture.wrapT=THREE.RepeatWrapping;asphaltTexture.repeat.set(18,2);asphaltTexture.anisotropy=2;
-asphalt.map=asphaltTexture;asphalt.color.set(0xffffff);asphalt.roughness=.96;asphalt.metalness=.015;asphalt.side=THREE.DoubleSide;asphalt.needsUpdate=true;
+const apexV18Texture=new THREE.CanvasTexture(apexV18Canvas);apexV18Texture.wrapS=THREE.RepeatWrapping;apexV18Texture.wrapT=THREE.RepeatWrapping;apexV18Texture.repeat.set(18,2);apexV18Texture.anisotropy=2;
+asphalt.map=apexV18Texture;asphalt.color.set(0xffffff);asphalt.roughness=.96;asphalt.metalness=.015;asphalt.side=THREE.DoubleSide;asphalt.needsUpdate=true;
 const grassMat=new THREE.MeshStandardMaterial({color:0x3b6943,roughness:1,metalness:0,side:THREE.DoubleSide});
 const gravelMat=new THREE.MeshStandardMaterial({color:0x827f78,roughness:1,metalness:0,side:THREE.DoubleSide});
 """
