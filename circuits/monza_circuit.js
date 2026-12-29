@@ -180,6 +180,47 @@ for(let j=0;j<8;j++){let q=sample([.018,.045,.16,.21,.39,.53,.8,.9][j],j%2?24:-2
 // Historical oval banking landmark: segmented elevated concrete arc, deliberately low-poly.
 const bankP=[],bankI=[];for(let i=0;i<70;i++){let t=.02+i/70*.34,a=sample(t,180),b=sample(t,190),c=sample(t+.005,180),d=sample(t+.005,190);a.y+=6;b.y+=6;c.y+=6;d.y+=6;pushQuad(bankP,bankI,a,b,c,d)}mesh(g,bankP,bankI,material(C.bank));
 const villa=sample(.62,180);building(villa.x,villa.z,40,20,18,C.villa);
+// Grandstands: low-poly tiered seating, roofs and support columns around the start/finish and key corners.
+const seatMat=material(0x263b58),seatAlt=material(0xc7d0d8),roofMat=material(0x454b52),supportMat=material(0x707780);
+function grandstand(t,side,rows=8,bays=24,span=125){
+ const center=sample(t,side*34),yaw=Math.atan2(Math.cos(t*TAU),Math.sin(t*TAU));
+ const seats=new THREE.InstancedMesh(new THREE.BoxGeometry(2.5,.65,1.15),seatMat,rows*bays);
+ const supports=new THREE.InstancedMesh(new THREE.BoxGeometry(1.2,8,1.2),supportMat,Math.max(2,Math.floor(bays/4)));
+ const obj=new THREE.Object3D();let k=0;
+ for(let r=0;r<rows;r++)for(let b=0;b<bays;b++){
+  const along=(b-(bays-1)/2)*(span/bays),back=r*2.15;
+  obj.position.set(center.x+Math.cos(yaw)*along+Math.sin(yaw)*back,center.y+3+r*1.15,center.z-Math.sin(yaw)*along+Math.cos(yaw)*back);
+  obj.rotation.y=yaw;obj.updateMatrix();seats.setMatrixAt(k++,obj.matrix);
+ }
+ for(let i=0;i<supports.count;i++){
+  const along=(i-(supports.count-1)/2)*(span/Math.max(1,supports.count-1));
+  obj.position.set(center.x+Math.cos(yaw)*along,center.y+4,center.z-Math.sin(yaw)*along);obj.rotation.y=yaw;obj.updateMatrix();supports.setMatrixAt(i,obj.matrix);
+ }
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(span+8,1,rows*2.2+12),roofMat);
+ roof.position.set(center.x,center.y+rows*1.15+8,center.z+rows*1.0);roof.rotation.y=yaw;g.add(seats,supports,roof);
+}
+grandstand(.005,-1,10,34,175);grandstand(.035,1,7,22,115);
+grandstand(.205,-1,7,20,105);grandstand(.53,1,8,22,120);grandstand(.80,-1,6,18,95);
+// Trackside sponsor/sector boards and braking-distance boards; deliberately generic, no unlicensed logos.
+function trackBoard(t,side,label,color=0xf2f2f2){
+ const p=sample(t,side*18),board=new THREE.Mesh(new THREE.BoxGeometry(15,3.2,.45),material(color));
+ board.position.set(p.x,p.y+2.2,p.z);board.rotation.y=Math.atan2(Math.cos(t*TAU),Math.sin(t*TAU));g.add(board);
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#161b22';ctx.fillRect(0,0,512,128);ctx.fillStyle='#ffffff';ctx.font='bold 64px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,256,64);
+ const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+ const face=new THREE.Mesh(new THREE.PlaneGeometry(14.5,2.8),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
+ face.position.set(p.x,p.y+2.2,p.z);face.rotation.y=board.rotation.y;g.add(face);
+}
+for(const t of [.01,.12,.205,.39,.53,.80,.94])trackBoard(t,t%0.2>.1?1:-1,'APEX RUSH');
+for(const t of [.025,.195,.515,.785])trackBoard(t,-1,'150 m',0xffffff);
+// Catch-fence posts: instanced to keep draw calls and mobile GPU cost low.
+const postCount=220,postGeo=new THREE.BoxGeometry(.22,5.5,.22),postMat=material(0x59616a);
+const posts=new THREE.InstancedMesh(postGeo,postMat,postCount),postObj=new THREE.Object3D();
+for(let i=0;i<postCount;i++){
+ const t=i/postCount,side=i%2?1:-1,p=sample(t,side*23);
+ postObj.position.set(p.x,p.y+2.8,p.z);postObj.updateMatrix();posts.setMatrixAt(i,postObj.matrix);
+}
+g.add(posts);
 return g}
 function buildTrackLighting(tr=track){if(!THREE)throw Error('Initialize Three.js first');let ambient=new THREE.HemisphereLight(0xcbd9e8,0x3a4a2f,.65),sun=new THREE.DirectionalLight(0xfff4e8,1.15),fill=new THREE.DirectionalLight(0xa8c0e0,.35);sun.position.set(-65,95,30);fill.position.set(40,60,-50);return {sun,ambient,fill}}
 function makeProgressFinder(tr=track){let last=0,p=tr._meshPts,a=tr._arc,N=p.length-1;return (x,z)=>{let best=Infinity,idx=last,uBest=0;for(let pass=0;pass<2;pass++){let lo=pass===0?Math.max(0,last-50):0,hi=pass===0?Math.min(N,last+50):N;if(pass===1&&best<100)break;for(let i=lo;i<hi;i++){let A=p[i],B=p[i+1],dx=B.x-A.x,dz=B.z-A.z,l2=dx*dx+dz*dz||1,u=clamp(((x-A.x)*dx+(z-A.z)*dz)/l2,0,1),ex=x-A.x-u*dx,ez=z-A.z-u*dz,d=ex*ex+ez*ez;if(d<best){best=d;idx=i;uBest=u}}}last=idx;let A=p[idx],B=p[idx+1],dx=B.x-A.x,dz=B.z-A.z,l=Math.hypot(dx,dz)||1,cross=(dx*(z-A.z-uBest*dz)-dz*(x-A.x-uBest*dx))/l;return {t:fract((a[idx]+uBest*l)/LENGTH),lateral:-cross}}}
