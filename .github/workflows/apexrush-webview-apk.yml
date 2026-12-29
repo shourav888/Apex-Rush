@@ -1,4 +1,4 @@
-name: Build Apex Rush 2026 Android APK # v1.3 real F1 circuit build validation
+name: Build Apex Rush 2026 Android APK # v1.4 realistic F1 track surfaces and kerbs
 
 on:
   push:
