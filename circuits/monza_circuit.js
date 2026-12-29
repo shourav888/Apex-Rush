@@ -167,7 +167,25 @@ const wall=(side)=>{let lo=side*(w+21),hi=side*(w+22.2);quad(3,Math.min(lo,hi),M
 }
 mesh(g,P[0],I[0],material(C.road));mesh(g,P[1],I[1],material(C.red));mesh(g,P[2],I[2],material(C.gravel));mesh(g,P[3],I[3],material(C.armco));mesh(g,P[4],I[4],material(C.grass));mesh(g,P[5],I[5],material(C.white));mesh(g,P[6],I[6],material(C.grass));
 const lineP=[],lineI=[];for(let i=0;i<n;i++){let a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=dz/l,nz=-dx/l;pushQuad(lineP,lineI,V(raceLine[i*2]+nx*2,a.y+.045,raceLine[i*2+1]+nz*2),V(raceLine[i*2]-nx*2,a.y+.045,raceLine[i*2+1]-nz*2),V(raceLine[((i+1)%n)*2]+nx*2,b.y+.045,raceLine[((i+1)%n)*2+1]+nz*2),V(raceLine[((i+1)%n)*2]-nx*2,b.y+.045,raceLine[((i+1)%n)*2+1]-nz*2))}
-mesh(g,lineP,lineI,material(C.line));return g}
+mesh(g,lineP,lineI,material(C.line));
+// Start/finish stripe and staggered F1 grid boxes on the main straight.
+const markP=[],markI=[];
+function roadMark(t,offset,along,width,length){
+ const p=sample(t,offset),i=Math.min(n-1,Math.floor(fract(t)*n)),a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,tx=dx/l,tz=dz/l,nx=dz/l,nz=-dx/l;
+ const cx=p.x+tx*along,cz=p.z+tz*along,y=p.y+.09;
+ const A=V(cx+nx*width/2-tx*length/2,y,cz+nz*width/2-tz*length/2);
+ const B=V(cx-nx*width/2-tx*length/2,y,cz-nz*width/2-tz*length/2);
+ const Cc=V(cx+nx*width/2+tx*length/2,y,cz+nz*width/2+tz*length/2);
+ const D=V(cx-nx*width/2+tx*length/2,y,cz-nz*width/2+tz*length/2);
+ pushQuad(markP,markI,A,B,Cc,D);
+}
+roadMark(.002,0,0,12.5,1.3);
+for(let row=0;row<10;row++){
+ const t=fract(.992+row*.0042),offset=row%2===0?-2.1:2.1;
+ roadMark(t,offset,0,2.0,4.8);
+}
+mesh(g,markP,markI,material(C.white));
+return g}
 function buildTrackTextures(){if(!THREE)throw Error('Initialize Three.js first');const make=(draw)=>{let c=document.createElement('canvas');c.width=c.height=256;let x=c.getContext('2d');draw(x);let t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t};
 const noise=(ctx,base,count,colors)=>{ctx.fillStyle=base;ctx.fillRect(0,0,256,256);for(let i=0;i<count;i++){ctx.fillStyle=colors[i%colors.length];ctx.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*2,1+Math.random()*2)}};
 const asphalt=make(x=>noise(x,'#2a2d33',900,['#292c32','#30333a','#25282e'])),rubber=make(x=>{noise(x,'#34383f',350,['#2e3238','#292d33']);let g=x.createLinearGradient(0,0,256,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,'rgba(0,0,0,.25)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,256,256)}),kerb=make(x=>{for(let i=0;i<8;i++){x.fillStyle=i%2?'#f2f2f2':'#d81e2c';x.fillRect(i*32,0,32,256)}x.strokeStyle='#222';x.lineWidth=2;x.strokeRect(0,0,256,256)}),apex=make(x=>{for(let i=0;i<8;i++){x.fillStyle=i%2?'#1a1a1a':'#f2d81e';x.fillRect(i*32,0,32,256)}}),gravel=make(x=>{noise(x,'#c8b48a',500,['#b8a070','#d8c8a0','#a89060'])}),grass=make(x=>{noise(x,'#3f7a3f',700,['#356e36','#4b8548','#315f31'])}),wall=make(x=>{x.fillStyle='#c2c6cc';x.fillRect(0,0,256,256);x.strokeStyle='#a6abb1';for(let i=0;i<4;i++){x.beginPath();x.moveTo(i*64,0);x.lineTo(i*64,256);x.stroke()}}),sky=make(x=>{let g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#6a90b8');g.addColorStop(1,'#9fb8cc');x.fillStyle=g;x.fillRect(0,0,256,256)});
