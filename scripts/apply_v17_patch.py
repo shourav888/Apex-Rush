@@ -4,6 +4,10 @@ p=Path('app/src/main/assets/index.html')
 s=p.read_text(encoding='utf-8')
 if 'APEX_RUSH_V17_LOCAL_ENGINE' in s:
  print('v1.7 already applied'); raise SystemExit(0)
+# v1.3 and v1.4 both inserted pit-lane meshes; remove the obsolete v1.3 duplicate block.
+old_block=r'// Pit lane, paddock and start gantry aligned to the chosen circuit.s start/finish straight\\..*?(?=// Particle pool for brake sparks)'
+s,n=re.subn(old_block,'',s,count=1,flags=re.S)
+if n!=1: raise SystemExit('Could not remove duplicate legacy pit-lane block')
 # Bundle the MIT-licensed Three.js r149 classic build into Android assets.
 vendor=Path(__file__).with_name('three.min.js')
 if not vendor.exists(): raise SystemExit('Local Three.js vendor file missing')
