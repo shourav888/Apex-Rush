@@ -1,4 +1,4 @@
-name: Build Apex Rush 2026 Android APK # v1.8.1 corrected procedural asphalt texture and circuit data
+name: Build Apex Rush 2026 Android APK # v1.8.2 track rendering namespace and geometry validation
 
 on:
   push:
