@@ -1,4 +1,4 @@
-name: Build Apex Rush 2026 Android APK # v2.1 compact broadcast HUD, pause race data and steering controls
+name: Build Apex Rush 2026 Android APK # v2.1.1 compact HUD, live gap refresh and steering polarity fix
 
 on:
   push:
