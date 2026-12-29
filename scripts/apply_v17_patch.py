@@ -51,7 +51,7 @@ s += '\n<!-- APEX_RUSH_V17_LOCAL_ENGINE: bundled Three.js r149, WebGL1 fallback,
 p.write_text(s,encoding='utf-8')
 # Fail the build if any JavaScript syntax error remains in the actual game script.
 import subprocess
-blocks=re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script>',s,re.S)
+blocks=re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',s,re.S)
 game=next((b for b in reversed(blocks) if 'const APEX_TRACKS=' in b),None)
 if game is None: raise SystemExit('Game script missing after patch')
 check=asset_dir/'apexrush_game_syntax_check.js';check.write_text(game,encoding='utf-8')
