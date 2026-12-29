@@ -134,10 +134,11 @@ function makeAICar(color,number){
 pattern=r"function makeAICar\(color,number\)\{.*?(?=const APEX_2026_GRID=)"
 s,n=re.subn(pattern,car,s,count=1,flags=re.S)
 if n!=1: raise SystemExit(f"could not replace old AI car function: {n}")
-old="function makeCar(color,number,isPlayer){return makeAICar(color,number)}"
-new="function makeCar(color,number,isPlayer){return makeAICar(isPlayer?0xb4a77e:color,number)}"
-if s.count(old)!=1: raise SystemExit("player car wrapper anchor missing")
-s=s.replace(old,new,1)
+# The chassis replacement spans to the grid declaration and therefore removes
+# the wrapper inserted by v2.3. Restore the player factory after the replacement.
+grid_anchor="const APEX_2026_GRID="
+if s.count(grid_anchor)!=1: raise SystemExit("2026 grid insertion anchor missing")
+s=s.replace(grid_anchor,"function makeCar(color,number,isPlayer){return makeAICar(isPlayer?0xb4a77e:color,number)}\\n"+grid_anchor,1)
 # Add a subtle high-contrast body finish and avoid the previous floating micro-detail overlays.
 s += "\n<!-- APEX_RUSH_V24_CAR_REBUILD: sculpted chassis, layered aero, suspension/wheels, halo, cockpit and team-specific contrast liveries -->\n"
 p.write_text(s,encoding="utf-8")
