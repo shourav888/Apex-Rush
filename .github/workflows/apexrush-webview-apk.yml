@@ -1,0 +1,72 @@
+name: Build Apex Rush WebView Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apexrush_android_bundle.zip'
+      - '.github/workflows/apexrush-webview-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract Android project
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s apexrush_android_bundle.zip
+          mkdir -p /tmp/apexrush-android
+          unzip -q apexrush_android_bundle.zip -d /tmp/apexrush-android
+          PROJECT="$(find /tmp/apexrush-android -name settings.gradle -o -name settings.gradle.kts | head -n 1)"
+          test -n "$PROJECT"
+          PROJECT_DIR="$(dirname "$PROJECT")"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Android project: $PROJECT_DIR"
+          find "$PROJECT_DIR" -maxdepth 3 -type f | sort
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        run: sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: gradle --no-daemon clean assembleDebug
+
+      - name: Verify APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find "$PROJECT_DIR/app/build/outputs/apk/debug" -maxdepth 1 -name '*.apk' -type f | head -n 1)"
+          test -n "$APK"
+          mkdir -p output
+          cp "$APK" output/ApexRush-Android-debug.apk
+          ls -lh output/ApexRush-Android-debug.apk
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ApexRush-Android-debug-APK
+          path: output/ApexRush-Android-debug.apk
+          if-no-files-found: error
+          retention-days: 14
