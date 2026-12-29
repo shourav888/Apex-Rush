@@ -42,9 +42,9 @@ trees=r"""// Low-cost trackside vegetation: instanced meshes keep draw calls low
 const apexV18StreetCircuit=['mc-1929','sg-2008','az-2016','sa-2021','us-2022','us-2023'].includes(APEX_TRACK.id);
 if(!apexV18StreetCircuit&&THREE.InstancedMesh){
  const apexV18TrunkMat=mat(0x59452f),apexV18LeafMat=mat(0x315d39),apexV18TrunkGeo=new THREE.CylinderGeometry(.16,.23,2.2,5),apexV18LeafGeo=new THREE.ConeGeometry(1.15,3.8,6);
- const apexV18TreeCount=96,apexV18Trunks=new THREE.InstancedMesh(apexV18TrunkGeo,apexV18TrunkMat,count),apexV18Leaves=new THREE.InstancedMesh(apexV18LeafGeo,apexV18LeafMat,count),apexV18Dummy=new THREE.Object3D();
+ const apexV18TreeCount=96,apexV18Trunks=new THREE.InstancedMesh(apexV18TrunkGeo,apexV18TrunkMat,apexV18TreeCount),apexV18Leaves=new THREE.InstancedMesh(apexV18LeafGeo,apexV18LeafMat,apexV18TreeCount),apexV18Dummy=new THREE.Object3D();
  for(let i=0;i<apexV18TreeCount;i++){
-  const t=((i+.37)/count)%1,side=i%2?1:-1,dist=27+(i%5)*3.1,p=roadPoint(t,side*dist),tan=APEX_TRACK_CURVE.getTangentAt(t).normalize();
+  const t=((i+.37)/apexV18TreeCount)%1,side=i%2?1:-1,dist=27+(i%5)*3.1,p=roadPoint(t,side*dist),tan=APEX_TRACK_CURVE.getTangentAt(t).normalize();
   const jitter=((i*17)%11-5)*.55,x=p.x+jitter*tan.z,z=p.z-jitter*tan.x,h=3.2+(i%7)*.18,scale=.82+(i%5)*.09;
   apexV18Dummy.position.set(x,1.1,z);apexV18Dummy.rotation.set(0,(i*2.399)%6.28,0);apexV18Dummy.scale.setScalar(scale);apexV18Dummy.updateMatrix();apexV18Trunks.setMatrixAt(i,apexV18Dummy.matrix);
   apexV18Dummy.position.set(x,3.8*scale,z);apexV18Dummy.scale.set(scale,h/3.8*scale,scale);apexV18Dummy.updateMatrix();apexV18Leaves.setMatrixAt(i,apexV18Dummy.matrix);
