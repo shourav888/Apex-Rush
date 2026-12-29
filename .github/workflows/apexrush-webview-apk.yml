@@ -1,4 +1,4 @@
-name: Build Apex Rush 2026 Android APK # v1.6 full-screen menu and working circuit picker
+name: Build Apex Rush 2026 Android APK # v1.6.1 single-picker conflict fix
 
 on:
   push:
