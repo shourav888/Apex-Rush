@@ -190,6 +190,7 @@ function buildTrackTextures(){if(!THREE)throw Error('Initialize Three.js first')
 const noise=(ctx,base,count,colors)=>{ctx.fillStyle=base;ctx.fillRect(0,0,256,256);for(let i=0;i<count;i++){ctx.fillStyle=colors[i%colors.length];ctx.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*2,1+Math.random()*2)}};
 const asphalt=make(x=>noise(x,'#2a2d33',900,['#292c32','#30333a','#25282e'])),rubber=make(x=>{noise(x,'#34383f',350,['#2e3238','#292d33']);let g=x.createLinearGradient(0,0,256,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,'rgba(0,0,0,.25)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,256,256)}),kerb=make(x=>{for(let i=0;i<8;i++){x.fillStyle=i%2?'#f2f2f2':'#d81e2c';x.fillRect(i*32,0,32,256)}x.strokeStyle='#222';x.lineWidth=2;x.strokeRect(0,0,256,256)}),apex=make(x=>{for(let i=0;i<8;i++){x.fillStyle=i%2?'#1a1a1a':'#f2d81e';x.fillRect(i*32,0,32,256)}}),gravel=make(x=>{noise(x,'#c8b48a',500,['#b8a070','#d8c8a0','#a89060'])}),grass=make(x=>{noise(x,'#3f7a3f',700,['#356e36','#4b8548','#315f31'])}),wall=make(x=>{x.fillStyle='#c2c6cc';x.fillRect(0,0,256,256);x.strokeStyle='#a6abb1';for(let i=0;i<4;i++){x.beginPath();x.moveTo(i*64,0);x.lineTo(i*64,256);x.stroke()}}),sky=make(x=>{let g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#6a90b8');g.addColorStop(1,'#9fb8cc');x.fillStyle=g;x.fillRect(0,0,256,256)});
 textureSet={asphalt,rubber,kerb,apex,gravel,grass,wall,sky};return textureSet}
+function tangentYaw(t){const a=sample(t-.0005),b=sample(t+.0005);return Math.atan2(b.x-a.x,b.z-a.z)}
 function buildTrackLandmarks(tr=track){if(!THREE)throw Error('Initialize Three.js first');let g=new THREE.Group();g.name='MonzaLandmarks';const TREE_COUNT=320;const treeGeo=new THREE.ConeGeometry(3.2,10,5),trunkGeo=new THREE.CylinderGeometry(.5,.7,2.5,5),treeMat=material(C.forest),trunkMat=material(0x4a3520),trees=new THREE.InstancedMesh(treeGeo,treeMat,TREE_COUNT),trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,TREE_COUNT),dummy=new THREE.Object3D();
 for(let i=0;i<TREE_COUNT;i++){let t=fract(i/TREE_COUNT+.015),side=i%2?1:-1,p=sample(t,side*(90+(i%7)*13));dummy.position.set(p.x,p.y+5,p.z);dummy.scale.setScalar(.8+(i%5)*.08);dummy.updateMatrix();trees.setMatrixAt(i,dummy.matrix);dummy.position.y=p.y+1.2;dummy.scale.set(1,1,1);dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix)}g.add(trees,trunks);
 const box=new THREE.BoxGeometry(1,1,1);function building(x,z,sx,sy,sz,col){let m=new THREE.Mesh(box,material(col));m.position.set(x,sy/2,z);m.scale.set(sx,sy,sz);g.add(m);return m}
@@ -201,7 +202,7 @@ const villa=sample(.62,180);building(villa.x,villa.z,40,20,18,C.villa);
 // Grandstands: low-poly tiered seating, roofs and support columns around the start/finish and key corners.
 const seatMat=material(0x263b58),seatAlt=material(0xc7d0d8),roofMat=material(0x454b52),supportMat=material(0x707780);
 function grandstand(t,side,rows=8,bays=24,span=125){
- const center=sample(t,side*34),yaw=Math.atan2(Math.cos(t*TAU),Math.sin(t*TAU));
+ const center=sample(t,side*34),yaw=tangentYaw(t);
  const seats=new THREE.InstancedMesh(new THREE.BoxGeometry(2.5,.65,1.15),seatMat,rows*bays);
  const supports=new THREE.InstancedMesh(new THREE.BoxGeometry(1.2,8,1.2),supportMat,Math.max(2,Math.floor(bays/4)));
  const obj=new THREE.Object3D();let k=0;
@@ -222,7 +223,7 @@ grandstand(.205,-1,7,20,105);grandstand(.53,1,8,22,120);grandstand(.80,-1,6,18,9
 // Trackside sponsor/sector boards and braking-distance boards; deliberately generic, no unlicensed logos.
 function trackBoard(t,side,label,color=0xf2f2f2){
  const p=sample(t,side*18),board=new THREE.Mesh(new THREE.BoxGeometry(15,3.2,.45),material(color));
- board.position.set(p.x,p.y+2.2,p.z);board.rotation.y=Math.atan2(Math.cos(t*TAU),Math.sin(t*TAU));g.add(board);
+ board.position.set(p.x,p.y+2.2,p.z);board.rotation.y=tangentYaw(t);g.add(board);
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');
  ctx.fillStyle='#161b22';ctx.fillRect(0,0,512,128);ctx.fillStyle='#ffffff';ctx.font='bold 64px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,256,64);
  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
@@ -239,6 +240,33 @@ for(let i=0;i<postCount;i++){
  postObj.position.set(p.x,p.y+2.8,p.z);postObj.updateMatrix();posts.setMatrixAt(i,postObj.matrix);
 }
 g.add(posts);
+// Continuous catch-fence mesh and three horizontal rails, built as batched geometry for mobile GPUs.
+const netP=[],netI=[],railP=[];
+for(let i=0;i<postCount;i++){
+ const t0=i/postCount,t1=(i+1)/postCount,side=i%2?1:-1;
+ const a=sample(t0,side*23),b=sample(t1,side*23);
+ const A=V(a.x,a.y+.5,a.z),B=V(a.x,a.y+5.5,a.z),C=V(b.x,b.y+.5,b.z),D=V(b.x,b.y+5.5,b.z);
+ pushQuad(netP,netI,A,C,B,D);
+ for(const h of [1.2,3.2,5.3]){railP.push(a.x,a.y+h,a.z,b.x,b.y+h,b.z)}
+}
+const netGeo=new THREE.BufferGeometry();netGeo.setAttribute('position',new THREE.Float32BufferAttribute(netP,3));netGeo.setIndex(netI);netGeo.computeVertexNormals();
+const net=new THREE.Mesh(netGeo,new THREE.MeshStandardMaterial({color:0x77838b,roughness:1,metalness:0,side:THREE.DoubleSide,transparent:true,opacity:.20,depthWrite:false}));g.add(net);
+const railGeo=new THREE.BufferGeometry();railGeo.setAttribute('position',new THREE.Float32BufferAttribute(railP,3));
+g.add(new THREE.LineSegments(railGeo,new THREE.LineBasicMaterial({color:0x89939a,transparent:true,opacity:.75})));
+// Braking-distance boards at the four major chicanes; each set is kept low-poly and instanced-friendly.
+function distanceBoard(t,side,metres){
+ const p=sample(t,side*15),board=new THREE.Mesh(new THREE.BoxGeometry(4.4,2.2,.35),material(0xf4f4f4));
+ board.position.set(p.x,p.y+1.35,p.z);board.rotation.y=tangentYaw(t);g.add(board);
+ const canvas=document.createElement('canvas');canvas.width=256;canvas.height=128;const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#f4f4f4';ctx.fillRect(0,0,256,128);ctx.strokeStyle='#161616';ctx.lineWidth=9;ctx.strokeRect(5,5,246,118);
+ ctx.fillStyle='#171717';ctx.font='bold 86px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(metres),128,67);
+ const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+ const face=new THREE.Mesh(new THREE.PlaneGeometry(4.1,2.0),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
+ face.position.set(p.x,p.y+1.35,p.z);face.rotation.y=board.rotation.y;g.add(face);
+}
+for(const base of [.035,.205,.53,.80])for(const d of [200,150,100,50]){
+ const t=fract(base-d/LENGTH);distanceBoard(t,-1,d);
+}
 return g}
 function buildTrackLighting(tr=track){if(!THREE)throw Error('Initialize Three.js first');let ambient=new THREE.HemisphereLight(0xcbd9e8,0x3a4a2f,.65),sun=new THREE.DirectionalLight(0xfff4e8,1.15),fill=new THREE.DirectionalLight(0xa8c0e0,.35);sun.position.set(-65,95,30);fill.position.set(40,60,-50);return {sun,ambient,fill}}
 function makeProgressFinder(tr=track){let last=0,p=tr._meshPts,a=tr._arc,N=p.length-1;return (x,z)=>{let best=Infinity,idx=last,uBest=0;for(let pass=0;pass<2;pass++){let lo=pass===0?Math.max(0,last-50):0,hi=pass===0?Math.min(N,last+50):N;if(pass===1&&best<100)break;for(let i=lo;i<hi;i++){let A=p[i],B=p[i+1],dx=B.x-A.x,dz=B.z-A.z,l2=dx*dx+dz*dz||1,u=clamp(((x-A.x)*dx+(z-A.z)*dz)/l2,0,1),ex=x-A.x-u*dx,ez=z-A.z-u*dz,d=ex*ex+ez*ez;if(d<best){best=d;idx=i;uBest=u}}}last=idx;let A=p[idx],B=p[idx+1],dx=B.x-A.x,dz=B.z-A.z,l=Math.hypot(dx,dz)||1,cross=(dx*(z-A.z-uBest*dz)-dz*(x-A.x-uBest*dx))/l;return {t:fract((a[idx]+uBest*l)/LENGTH),lateral:-cross}}}
