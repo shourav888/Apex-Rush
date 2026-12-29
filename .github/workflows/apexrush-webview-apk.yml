@@ -1,4 +1,4 @@
-name: Build Apex Rush 2026 Android APK # v2.1.1 compact HUD, live gap refresh and steering polarity fix
+name: Build Apex Rush 2026 Android APK # v2.2 full race data, high-resolution F1 circuit geometry and trackside infrastructure
 
 on:
   push:
