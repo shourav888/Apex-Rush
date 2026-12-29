@@ -149,7 +149,7 @@ function curvature(){const a=new Float32Array(n);for(let i=0;i<n;i++){const p=pt
 const K=curvature();
 const cornerDefs=[['T1',.018,75],['T2',-.012,130],['T3',.004,290],['T4',.018,85],['T5',-.009,120],['T6',.011,180],['T7',.011,170],['T8',.022,95],['T9',-.009,130],['T10',.008,140],['T11',.007,250]];
 // Curvature/speed envelopes are assigned around the documented turn sequence.
-const turnS=[.035,.055,.145,.205,.225,.335,.385,.53,.55,.575,.80];
+const turnS=(()=>{const candidates=[];for(let i=1;i<n-1;i++){const k=Math.abs(K[i]);if(k>Math.abs(K[i-1])&&k>=Math.abs(K[i+1])&&k>.0004)candidates.push({t:arc[i]/LENGTH,s:arc[i],k})}candidates.sort((a,b)=>b.k-a.k);const picked=[];for(const q of candidates){if(picked.every(p=>Math.min(Math.abs(p.s-q.s),LENGTH-Math.abs(p.s-q.s))>220)){picked.push(q);if(picked.length===11)break}}return picked.sort((a,b)=>a.t-b.t).map(q=>q.t)})();
 function speedAt(t){const i=Math.min(n-1,Math.floor(fract(t)*n)),k=Math.abs(K[i]);return clamp(Math.sqrt(8.5/Math.max(.00008,k))*3.6,85,360)}
 const speed=new Float32Array(n),grip=new Float32Array(n),raceLine=new Float32Array(n*2);
 for(let i=0;i<n;i++){const t=arc[i]/LENGTH,p=pts[i],q=pts[(i+1)%n],dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz)||1,nx=dz/l,nz=-dx/l;speed[i]=speedAt(t);grip[i]=.95;let off=0;for(let j=0;j<turnS.length;j++){let d=Math.abs(t-turnS[j]);d=Math.min(d,1-d);if(d<.035)off+=(K[i]>=0?1:-1)*1.4*(1-d/.035)}raceLine[2*i]=p.x+nx*off;raceLine[2*i+1]=p.z+nz*off}
