@@ -1,4 +1,4 @@
-name: Build Apex Rush 2026 Android APK # v1.7.1 local engine with game syntax validation
+name: Build Apex Rush 2026 Android APK # v1.8 track surface rebuild with high-resolution circuit data
 
 on:
   push:
