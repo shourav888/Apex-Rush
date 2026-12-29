@@ -45,8 +45,8 @@ function createTrack(){const raw=RAW_POINTS.map(p=>({x:p[0],z:p[1]}));let rawLen
  const anchors=cornerAnchors(track);track._cornerAnchors=anchors;
  // Smoothly interpolated target speeds, circular at the start/finish seam.
  for(let i=0;i<_meshPts.length-1;i++){const s=_arc[i];let prev=anchors[anchors.length-1],next=anchors[0],ps=prev.s-LENGTH,ns=next.s;for(let j=0;j<anchors.length;j++){if(anchors[j].s<=s){prev=anchors[j];ps=prev.s}if(anchors[j].s>s){next=anchors[j];ns=next.s;break}}if(s<anchors[0].s){prev=anchors[anchors.length-1];ps=prev.s-LENGTH}const ss=s<ps?s+LENGTH:s,u=clamp((ss-ps)/Math.max(1,ns-ps),0,1);track._speedTarget[i]=prev.speed+(next.speed-prev.speed)*u}
- for(let i=0;i<_meshPts.length-1;i++){const p=_meshPts[i],q=_meshPts[(i+_meshPts.length-1)%(_meshPts.length-1)],r=_meshPts[(i+1)%(_meshPts.length-1)],tx=r.x-q.x,tz=r.z-q.z,len=Math.hypot(tx,tz)||1,nx=tz/len,nz=-tx/len,inside=_curvature[i]>=0?1:-1,apex=anchors.reduce((best,a)=>Math.abs(a.i-i)<Math.abs(best.i-i)?a:best,anchors[0]),d=apex?Math.min(1,Math.abs(_arc[i]-apex.s)/85):1,offset=inside*(1.05*(1-d));_racingLine[i*2]=p.x+nx*offset;_racingLine[i*2+1]=p.z+nz*offset}
- _racingLine.set(_racingLine.slice(0,2),(_meshPts.length-1)*2);
+ for(let i=0;i<_meshPts.length-1;i++){const p=_meshPts[i],q=_meshPts[(i+_meshPts.length-1)%(_meshPts.length-1)],r=_meshPts[(i+1)%(_meshPts.length-1)],tx=r.x-q.x,tz=r.z-q.z,len=Math.hypot(tx,tz)||1,nx=tz/len,nz=-tx/len,inside=_curvature[i]>=0?1:-1,apex=anchors.reduce((best,a)=>Math.abs(a.i-i)<Math.abs(best.i-i)?a:best,anchors[0]),d=apex?Math.min(1,Math.abs(_arc[i]-apex.s)/85):1,offset=inside*(1.05*(1-d));track._racingLine[i*2]=p.x+nx*offset;track._racingLine[i*2+1]=p.z+nz*offset}
+ track._racingLine.set(track._racingLine.slice(0,2),(_meshPts.length-1)*2);
  const t1=anchors[0],t9=anchors[8],t12=anchors[11],t13=anchors[12],t14=anchors[13];
  track._drsPoints=[fract((t12.s+100)/LENGTH),fract((t14.s+100)/LENGTH)]; // T14 is the final corner; supplied "T16" label is not present in the 14-corner map.
  track._brakingMarkers=[(t1.s-100+LENGTH)%LENGTH/LENGTH,(t9.s-100+LENGTH)%LENGTH/LENGTH,(t13.s-100+LENGTH)%LENGTH/LENGTH];
