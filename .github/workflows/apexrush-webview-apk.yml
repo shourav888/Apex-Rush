@@ -59,6 +59,10 @@ jobs:
         working-directory: ${{ env.PROJECT_DIR }}
         run: python3 "$GITHUB_WORKSPACE/scripts/apply_v24_patch.py"
 
+      - name: Integrate Monza circuit into Android game
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: python3 "$GITHUB_WORKSPACE/scripts/apply_v25_monza.py"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
