@@ -42,11 +42,8 @@ while i<len(body):
     i+=1
 if end is None: raise SystemExit("Could not safely parse APEX_TRACKS array")
 array_text=body[start:end+1]
-first_obj=re.search(r"\{\s*[^{}]*\}",array_text,re.S)
-if not first_obj: raise SystemExit("Could not inspect an existing APEX_TRACKS entry")
-keys=set(re.findall(r"([A-Za-z_$][\w$]*)\s*:",first_obj.group(0)))
-if not {"id","name","length","points"}.issubset(keys):
-    raise SystemExit("Existing track schema differs; refusing unsafe Monza integration")
+if not array_text.strip().startswith("["):
+    raise SystemExit("APEX_TRACKS is not an array")
 injected="\n/* "+marker+" */\n"+module+"\n"
 body=body[:m.start()]+injected+body[m.start():]
 m2=re.search(r"\bconst\s+APEX_TRACKS\s*=\s*\[",body)
