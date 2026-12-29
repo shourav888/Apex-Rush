@@ -195,3 +195,5 @@ if "APEX_RUSH_V12_MASSIVE" not in s:
  s += "\n<!-- APEX_RUSH_V12_MASSIVE -->\n"
  p.write_text(s,encoding="utf-8")
  print("Applied Apex Rush v1.2 interface, aero package and collision response")
+
+exec(Path(__file__).with_name('apply_v13_patch.py').read_text(encoding='utf-8'))
