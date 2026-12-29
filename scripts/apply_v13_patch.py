@@ -59,12 +59,11 @@ const apron=new THREE.Mesh(new THREE.PlaneGeometry(58,24),mat(0x747d85));apron.r
 '''
  s=s[:a]+pit+s[b:]
  s=s.replace("camera.position.set(0,15,125);camera.lookAt(0,0,0);","const initialCam=roadPoint(0,-5);camera.position.set(initialCam.x+startNormal.x*18,18,initialCam.z+startNormal.z*18);camera.lookAt(startP.x,0,startP.z);")
- selector=r'''const trackSelect=$('trackSelect');if(trackSelect){trackSelect.innerHTML=APEX_TRACKS.map(t=>'<option value="'+t.id+'">'+t.location+' · '+(t.length/1000).toFixed(3)+' km</option>').join('');trackSelect.value=APEX_TRACK.id;trackSelect.onchange=()=>{location.hash=trackSelect.value;location.reload()};}
+ selector=r'''$('menu').querySelector('.sub').textContent='2026 WORLD SERIES · '+APEX_TRACK.location.toUpperCase();\nconst trackSelect=$('trackSelect');if(trackSelect){trackSelect.innerHTML=APEX_TRACKS.map(t=>'<option value="'+t.id+'">'+t.location+' · '+(t.length/1000).toFixed(3)+' km</option>').join('');trackSelect.value=APEX_TRACK.id;trackSelect.onchange=()=>{location.hash=trackSelect.value;location.reload()};}
 '''
  needle="document.querySelectorAll('[data-laps]').forEach(b=>b.onclick=()=>{laps=+b.dataset.laps;document.querySelectorAll('#laps .pick').forEach(x=>x.classList.toggle('selected',x===b))});"
  if s.count(needle)!=1: raise SystemExit("v1.3 selector event insertion point mismatch")
  s=s.replace(needle,needle+"\n"+selector,1)
- s=s.replace("NEXT-GEN MOBILE MOTORSPORT · ANDROID BUILD 1.0","2026 WORLD SERIES · "+'" + APEX_TRACK.location.toUpperCase() + "')
  s += "\n<!-- APEX_RUSH_V13_TRACKS: 24 real F1 centreline layouts, asphalt ribbon, kerbs, pit lane and start line -->\n"
  p.write_text(s,encoding="utf-8")
  print("Applied Apex Rush v1.3 real F1 circuit system")
