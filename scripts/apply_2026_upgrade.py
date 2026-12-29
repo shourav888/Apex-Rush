@@ -198,3 +198,4 @@ if "APEX_RUSH_V12_MASSIVE" not in s:
 
 exec(Path(__file__).with_name('apply_v13_patch.py').read_text(encoding='utf-8'))
 exec(Path(__file__).with_name('apply_v14_patch.py').read_text(encoding='utf-8'))
+exec(Path(__file__).with_name('apply_v15_patch.py').read_text(encoding='utf-8'))
