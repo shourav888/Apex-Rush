@@ -1,10 +1,11 @@
-name: Build Apex Rush WebView Android APK
+name: Build Apex Rush 2026 Android APK
 
 on:
   push:
     branches: [main]
     paths:
       - 'apexrush_android_bundle.zip'
+      - 'scripts/apply_2026_upgrade.py'
       - '.github/workflows/apexrush-webview-apk.yml'
   workflow_dispatch:
 
@@ -30,7 +31,7 @@ jobs:
           PROJECT_DIR="$(dirname "$PROJECT")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Android project: $PROJECT_DIR"
-          find "$PROJECT_DIR" -maxdepth 3 -type f | sort
+          find "$PROJECT_DIR" -maxdepth 4 -type f | sort
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -40,9 +41,17 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          tools: platform-tools
 
       - name: Install Android SDK components
-        run: sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
+
+      - name: Apply Apex Rush 2026 upgrade
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: python3 "$GITHUB_WORKSPACE/scripts/apply_2026_upgrade.py"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -60,13 +69,13 @@ jobs:
           APK="$(find "$PROJECT_DIR/app/build/outputs/apk/debug" -maxdepth 1 -name '*.apk' -type f | head -n 1)"
           test -n "$APK"
           mkdir -p output
-          cp "$APK" output/ApexRush-Android-debug.apk
-          ls -lh output/ApexRush-Android-debug.apk
+          cp "$APK" output/ApexRush-2026-Android-debug.apk
+          ls -lh output/ApexRush-2026-Android-debug.apk
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: ApexRush-Android-debug-APK
-          path: output/ApexRush-Android-debug.apk
+          name: ApexRush-2026-Android-debug-APK
+          path: output/ApexRush-2026-Android-debug.apk
           if-no-files-found: error
           retention-days: 14
