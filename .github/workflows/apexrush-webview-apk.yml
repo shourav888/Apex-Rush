@@ -55,6 +55,10 @@ jobs:
         working-directory: ${{ env.PROJECT_DIR }}
         run: python3 "$GITHUB_WORKSPACE/scripts/apply_v23_patch.py"
 
+      - name: Apply Apex Rush v2.4 sculpted F1 car rebuild
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: python3 "$GITHUB_WORKSPACE/scripts/apply_v24_patch.py"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
