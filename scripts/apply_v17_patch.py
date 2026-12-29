@@ -49,4 +49,12 @@ needle2="window.addEventListener('error',e=>{if(e.message)say('Game error: '+e.m
 s=s.replace(needle2,needle2+"\n window.addEventListener('unhandledrejection',e=>say('Game engine error: '+String(e.reason||'unknown').slice(0,100)));",1)
 s += '\n<!-- APEX_RUSH_V17_LOCAL_ENGINE: bundled Three.js r149, WebGL1 fallback, static 24-circuit selector -->\n'
 p.write_text(s,encoding='utf-8')
-print('Applied Apex Rush v1.7 local engine and independent circuit list')
+# Fail the build if any JavaScript syntax error remains in the actual game script.
+import subprocess
+blocks=re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script>',s,re.S)
+game=next((b for b in reversed(blocks) if 'const APEX_TRACKS=' in b),None)
+if game is None: raise SystemExit('Game script missing after patch')
+check=asset_dir/'apexrush_game_syntax_check.js';check.write_text(game,encoding='utf-8')
+subprocess.run(['node','--check',str(check)],check=True)
+check.unlink()
+print('Applied Apex Rush v1.7 local engine, independent circuit list and JS syntax validation')
