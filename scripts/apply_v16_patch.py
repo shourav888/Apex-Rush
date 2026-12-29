@@ -3,6 +3,10 @@ p=Path('app/src/main/assets/index.html')
 s=p.read_text(encoding='utf-8')
 if 'APEX_RUSH_V16_MENU_REBUILD' in s:
  print('v1.6 already applied'); raise SystemExit(0)
+# Remove the v1.5 module-scoped picker; v1.6 owns the only picker and modal.
+import re
+s,n=re.subn(r'// APEX RUSH v1\.5 — reliable Grand Prix picker and premium responsive menu\..*?\}\)\(\);\s*', '', s, count=1, flags=re.S)
+if n: print('Removed conflicting v1.5 picker')
 css=r"""<style id="apex-v16-ui">
 :root{--apx-red:#e10623;--apx-ink:#070b12;--apx-panel:#101925;--apx-line:#ffffff20}
 #menu{position:fixed!important;inset:0!important;z-index:50!important;display:flex!important;align-items:center!important;justify-content:center!important;transform:none!important;width:100%!important;height:100%!important;max-height:none!important;overflow:auto!important;padding:clamp(12px,3vw,34px)!important;background:radial-gradient(ellipse at 50% 0%,#243247 0%,#0b111b 48%,#03060b 100%)!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important}
