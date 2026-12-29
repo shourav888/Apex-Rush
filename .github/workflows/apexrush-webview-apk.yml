@@ -47,6 +47,10 @@ jobs:
         working-directory: ${{ env.PROJECT_DIR }}
         run: python3 "$GITHUB_WORKSPACE/scripts/apply_2026_upgrade.py"
 
+      - name: Apply Apex Rush v2.3 visual and race-balance upgrade
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: python3 "$GITHUB_WORKSPACE/scripts/apply_v23_patch.py"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
