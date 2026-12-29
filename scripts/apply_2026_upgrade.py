@@ -3,9 +3,6 @@ from pathlib import Path
 import re
 p=Path("app/src/main/assets/index.html")
 s=p.read_text(encoding="utf-8")
-print("APEX_HTML_INSPECT_BEGIN")
-print(s)
-print("APEX_HTML_INSPECT_END")
 if "APEX_RUSH_V11_CORE" in s:
  print("v1.1 already applied"); raise SystemExit(0)
 def rep(old,new,label):
