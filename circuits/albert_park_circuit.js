@@ -46,7 +46,7 @@ function createTrack(){const raw=RAW_POINTS.map(p=>({x:p[0],z:p[1]}));let rawLen
  // Smoothly interpolated target speeds, circular at the start/finish seam.
  for(let i=0;i<_meshPts.length-1;i++){const s=_arc[i];let prev=anchors[anchors.length-1],next=anchors[0],ps=prev.s-LENGTH,ns=next.s;for(let j=0;j<anchors.length;j++){if(anchors[j].s<=s){prev=anchors[j];ps=prev.s}if(anchors[j].s>s){next=anchors[j];ns=next.s;break}}if(s<anchors[0].s){prev=anchors[anchors.length-1];ps=prev.s-LENGTH}const ss=s<ps?s+LENGTH:s,u=clamp((ss-ps)/Math.max(1,ns-ps),0,1);track._speedTarget[i]=prev.speed+(next.speed-prev.speed)*u}
  for(let i=0;i<_meshPts.length-1;i++){const p=_meshPts[i],q=_meshPts[(i+_meshPts.length-1)%(_meshPts.length-1)],r=_meshPts[(i+1)%(_meshPts.length-1)],tx=r.x-q.x,tz=r.z-q.z,len=Math.hypot(tx,tz)||1,nx=tz/len,nz=-tx/len,inside=_curvature[i]>=0?1:-1,apex=anchors.reduce((best,a)=>Math.abs(a.i-i)<Math.abs(best.i-i)?a:best,anchors[0]),d=apex?Math.min(1,Math.abs(_arc[i]-apex.s)/85):1,offset=inside*(1.05*(1-d));track._racingLine[i*2]=p.x+nx*offset;track._racingLine[i*2+1]=p.z+nz*offset}
- track._racingLine.set(track._racingLine.slice(0,2),(_meshPts.length-1)*2);
+ track._racingLine.set(track._racingLine.slice(0,2),(_meshPts.length-1)*2);track._speedTarget[_meshPts.length-1]=track._speedTarget[0];
  const t1=anchors[0],t9=anchors[8],t12=anchors[11],t13=anchors[12],t14=anchors[13];
  track._drsPoints=[fract((t12.s+100)/LENGTH),fract((t14.s+100)/LENGTH)]; // T14 is the final corner; supplied "T16" label is not present in the 14-corner map.
  track._brakingMarkers=[(t1.s-100+LENGTH)%LENGTH/LENGTH,(t9.s-100+LENGTH)%LENGTH/LENGTH,(t13.s-100+LENGTH)%LENGTH/LENGTH];
@@ -96,7 +96,7 @@ function buildTrackLandmarks(track){if(!THREE_REF)throw new Error('Call init(THR
  const doors=new THREE_REF.InstancedMesh(box,mat(0x17212b),10),dummy=new THREE_REF.Object3D();for(let i=0;i<10;i++){dummy.position.set(-81+i*18,3,9.12);dummy.scale.set(12,5,.2);dummy.updateMatrix();doors.setMatrixAt(i,dummy.matrix)}doors.instanceMatrix.needsUpdate=true;pit.add(doors);
  const pitWall=new THREE_REF.Mesh(box,red);pitWall.scale.set(180,1.2,1);pitWall.position.set(0,1,-13);pit.add(pitWall);g.add(pit);
  // Six stepped grandstands near T1/T3/T9/T13 and the final two bends.
- const standT=[.025,.16,.47,.69,.86,.94],tiers=[];for(let j=0;j<6;j++){const p=sample(track,standT[j],j%2? -23:23),tan=sample(track,standT[j]+.001).sub(sample(track,standT[j]-.001)).normalize(),yaw=Math.atan2(tan.x,tan.z),base=new THREE_REF.Group();base.position.copy(p);base.rotation.y=yaw;for(let row=0;row<5;row++)tiers.push({p:V(p.x+Math.sin(yaw)*0,p.y+1+row*.8,p.z),sx:30-row*2,sy:.65,sz:2.1,ry:yaw})}
+ const standT=[.025,.16,.47,.69,.86,.94],tiers=[];for(let j=0;j<6;j++){const p=sample(track,standT[j],j%2? -23:23),tan=sample(track,standT[j]+.001).sub(sample(track,standT[j]-.001)).normalize(),yaw=Math.atan2(tan.x,tan.z),base=new THREE_REF.Group();base.position.copy(p);base.rotation.y=yaw;for(let row=0;row<5;row++)tiers.push({p:V(p.x-Math.sin(yaw)*row*1.8,p.y+1+row*.8,p.z-Math.cos(yaw)*row*1.8),sx:30-row*2,sy:.65,sz:2.1,ry:yaw})}
  makeInstanced(g,box,mat(0x697b8d),tiers);
  const crowdTex=canvasTexture((x)=>{x.fillStyle='#455363';x.fillRect(0,0,256,128);for(let yy=5;yy<128;yy+=9)for(let xx=4;xx<256;xx+=8){x.fillStyle=['#d7dce2','#d9a441','#b84d54','#6fa2b6'][((xx+yy)>>2)%4];x.fillRect(xx,yy,3,3)}});
  const crowdMat=new THREE_REF.MeshBasicMaterial({map:crowdTex});const crowd=[];for(let i=0;i<6;i++){const p=sample(track,standT[i],i%2?-23:23);crowd.push({p:p.add(V(0,4.4,0)),sx:28,sy:1.1,sz:1.5,ry:0})}makeInstanced(g,new THREE_REF.PlaneGeometry(1,1),crowdMat,crowd);
@@ -121,7 +121,10 @@ function buildTrackLandmarks(track){if(!THREE_REF)throw new Error('Call init(THR
  const marshal=[];for(let s=0;s<LENGTH;s+=100){const p=sample(track,s/LENGTH,8.8);p.y+=.65;marshal.push({p,sx:.5,sy:1.3,sz:.5})}makeInstanced(g,box,white,marshal);
  // 100m/50m braking markers at T1/T9/T13, two merged batches.
  const markers=[];for(const a of [track._cornerAnchors[0],track._cornerAnchors[8],track._cornerAnchors[12]])for(const d of [100,50]){const p=sample(track,(a.s-d+LENGTH)/LENGTH,9);p.y+=1.1;markers.push({p,sx:1.5,sy:.9,sz:.16,ry:0})}makeInstanced(g,box,white,markers);
- const markerFace=[];for(const q of markers)markerFace.push({p:q.p.clone().add(V(0,0,.09)),sx:1.1,sy:.5,sz:.025});makeInstanced(g,box,mat(0x18212b),markerFace);
+ const marker100=[],marker50=[];for(let i=0;i<markers.length;i++){const q=markers[i],item={p:q.p.clone().add(V(0,0,.095)),sx:1.1,sy:.5,sz:1,ry:q.ry||0};(i%2===0?marker100:marker50).push(item)}
+ const markerTexture=(label)=>canvasTexture(x=>{x.fillStyle='#f5f5f5';x.fillRect(0,0,256,128);x.fillStyle='#111820';x.font='900 82px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(label,128,66)});
+ makeInstanced(g,new THREE_REF.PlaneGeometry(1,1),new THREE_REF.MeshBasicMaterial({map:markerTexture('100')}),marker100);
+ makeInstanced(g,new THREE_REF.PlaneGeometry(1,1),new THREE_REF.MeshBasicMaterial({map:markerTexture('50')}),marker50);
  return g}
 function buildTrackLighting(track){if(!THREE_REF)throw new Error('Call init(THREE, scene) first');const ambient=new THREE_REF.HemisphereLight(0xcbd9e8,0x34412f,.62),directional=new THREE_REF.DirectionalLight(0xfff4e8,1.05);directional.position.set(-65,95,30);directional.castShadow=false;if(SCENE){SCENE.background=new THREE_REF.Color(0x91b5cc);SCENE.fog=new THREE_REF.Fog(0x8797a5,220,880)}return {ambient,directional}}
 function makeProgressFinder(track){const pts=track._meshPts,arc=track._arc,n=pts.length-1;let last=0;return function(x,z){let best=Infinity,index=last;const search=(i)=>{const a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz||1,u=clamp(((x-a.x)*dx+(z-a.z)*dz)/l2,0,1),px=a.x+u*dx,pz=a.z+u*dz,ex=x-px,ez=z-pz,d=ex*ex+ez*ez;if(d<best){best=d;index=i;const len=Math.sqrt(l2),cross=(dx*ez-dz*ex)/len;return {t:(arc[i]+u*len)/track.length,lateral:-cross}}};
