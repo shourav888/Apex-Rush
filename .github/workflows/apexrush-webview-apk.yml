@@ -1,4 +1,4 @@
-name: Build Apex Rush 2026 Android APK # v1.9 corrected lighting exposure and realistic track materials
+name: Build Apex Rush 2026 Android APK # v2.0 F1 timing tower, tilt steering, control fix and lazy startup
 
 on:
   push:
