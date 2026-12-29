@@ -1,4 +1,4 @@
-name: Build Apex Rush 2026 Android APK # v1.6.1 single-picker conflict fix
+name: Build Apex Rush 2026 Android APK # v1.7 bundled Three.js offline engine and static circuit list
 
 on:
   push:
