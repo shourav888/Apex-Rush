@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Integrate the Monza module into the Android WebView game without replacing existing tracks."""
 from pathlib import Path
-import re, subprocess
+import os, re, subprocess
 root = Path.cwd()
+workspace = Path(os.environ.get('GITHUB_WORKSPACE', root))
 html = root / "app/src/main/assets/index.html"
-module_src = root / "circuits/monza_circuit.js"
+module_src = workspace / "circuits/monza_circuit.js"
 if not html.is_file() or not module_src.is_file():
     raise SystemExit("Missing Android game index.html or circuits/monza_circuit.js")
 s = html.read_text(encoding="utf-8")
