@@ -1,4 +1,4 @@
-name: Build Apex Rush 2026 Android APK # v1.7 bundled Three.js offline engine and static circuit list
+name: Build Apex Rush 2026 Android APK # v1.7.1 local engine with game syntax validation
 
 on:
   push:
