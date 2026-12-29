@@ -159,7 +159,7 @@ function init(T,s){THREE=T;scene=s||null;return api}
 function material(color,opts={}){return new THREE.MeshStandardMaterial({color,roughness:opts.roughness??.92,metalness:opts.metalness??0,side:opts.side??THREE.FrontSide})}
 function pushQuad(P,I,a,b,c,d){let k=P.length/3;[a,b,c,d].forEach(p=>P.push(p.x,p.y,p.z));I.push(k,k+1,k+2,k+2,k+1,k+3)}
 function mesh(group,P,I,mat){if(!P.length)return null;let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();let m=new THREE.Mesh(g,mat);group.add(m);return m}
-function sample(t,offset=0){let f=fract(t)*n,i=Math.floor(f),u=f-i,a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=dz/l,nz=-dx/l;return V(a.x+dx*u+nx*offset,a.y+(b.y-a.y)*u,a.z+dz*u+nz*offset)}
+function sample(t,offset=0){const target=fract(t)*LENGTH;let lo=0,hi=n;while(lo<hi){const mid=(lo+hi)>>1;if(arc[mid]<target)lo=mid+1;else hi=mid}const i=Math.max(0,Math.min(n-1,lo-1)),a=pts[i],b=pts[i+1],seg=arc[i+1]-arc[i],u=seg>0?(target-arc[i])/seg:0,dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=dz/l,nz=-dx/l;return V(a.x+dx*u+nx*offset,a.y+(b.y-a.y)*u,a.z+dz*u+nz*offset)}
 function buildTrackMeshes(tr=track){if(!THREE)throw Error('Call ApexRushMonza.init(THREE, scene) first');const g=new THREE.Group();g.name='MonzaTrack';const P=[[],[],[],[],[],[],[]],I=[[],[],[],[],[],[],[]],w=6.25;
 for(let i=0;i<n;i++){let a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=dz/l,nz=-dx/l,y=a.y+.02;const quad=(idx,lo,hi,yoff=0)=>pushQuad(P[idx],I[idx],V(a.x+nx*lo,y+yoff,a.z+nz*lo),V(a.x+nx*hi,y+yoff,a.z+nz*hi),V(b.x+nx*lo,b.y-a.y+y+yoff,a.z+nz*lo),V(b.x+nx*hi,b.y-a.y+y+yoff,a.z+nz*hi));quad(0,-w,w);quad(4,-w-6,w+6,-.04);const k=1.35;if(Math.floor(arc[i]/4)%2===0){quad(1,-w-k,-w,.07);quad(1,w,w+k,.07)}else{quad(5,-w-k,-w,.07);quad(5,w,w+k,.07)}
 const runoff=Math.abs(K[i])>.0015?2:6;quad(runoff,-w-10,-w-k,-.06);quad(runoff,w+k,w+10,-.06);
@@ -171,7 +171,7 @@ mesh(g,lineP,lineI,material(C.line));
 // Start/finish stripe and staggered F1 grid boxes on the main straight.
 const markP=[],markI=[];
 function roadMark(t,offset,along,width,length){
- const p=sample(t,offset),i=Math.min(n-1,Math.floor(fract(t)*n)),a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,tx=dx/l,tz=dz/l,nx=dz/l,nz=-dx/l;
+ const p=sample(t,offset),a=sample(t-.0005),b=sample(t+.0005),dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,tx=dx/l,tz=dz/l,nx=dz/l,nz=-dx/l;
  const cx=p.x+tx*along,cz=p.z+tz*along,y=p.y+.09;
  const A=V(cx+nx*width/2-tx*length/2,y,cz+nz*width/2-tz*length/2);
  const B=V(cx-nx*width/2-tx*length/2,y,cz-nz*width/2-tz*length/2);
