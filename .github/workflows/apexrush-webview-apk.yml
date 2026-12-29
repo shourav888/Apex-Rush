@@ -1,4 +1,4 @@
-name: Build Apex Rush 2026 Android APK # v1.8.2 track rendering namespace and geometry validation
+name: Build Apex Rush 2026 Android APK # v1.9 corrected lighting exposure and realistic track materials
 
 on:
   push:
