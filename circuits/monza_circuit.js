@@ -233,21 +233,24 @@ function trackBoard(t,side,label,color=0xf2f2f2){
 for(const t of [.01,.12,.205,.39,.53,.80,.94])trackBoard(t,t%0.2>.1?1:-1,'APEX RUSH');
 for(const t of [.025,.195,.515,.785])trackBoard(t,-1,'150 m',0xffffff);
 // Catch-fence posts: instanced to keep draw calls and mobile GPU cost low.
-const postCount=220,postGeo=new THREE.BoxGeometry(.22,5.5,.22),postMat=material(0x59616a);
+const postCount=440,postGeo=new THREE.BoxGeometry(.22,5.5,.22),postMat=material(0x59616a);
 const posts=new THREE.InstancedMesh(postGeo,postMat,postCount),postObj=new THREE.Object3D();
 for(let i=0;i<postCount;i++){
- const t=i/postCount,side=i%2?1:-1,p=sample(t,side*23);
+ const t=Math.floor(i/2)/(postCount/2),side=i%2?1:-1,p=sample(t,side*23);
  postObj.position.set(p.x,p.y+2.8,p.z);postObj.updateMatrix();posts.setMatrixAt(i,postObj.matrix);
 }
 g.add(posts);
 // Continuous catch-fence mesh and three horizontal rails, built as batched geometry for mobile GPUs.
-const netP=[],netI=[],railP=[];
-for(let i=0;i<postCount;i++){
- const t0=i/postCount,t1=(i+1)/postCount,side=i%2?1:-1;
- const a=sample(t0,side*23),b=sample(t1,side*23);
- const A=V(a.x,a.y+.5,a.z),B=V(a.x,a.y+5.5,a.z),C=V(b.x,b.y+.5,b.z),D=V(b.x,b.y+5.5,b.z);
- pushQuad(netP,netI,A,C,B,D);
- for(const h of [1.2,3.2,5.3]){railP.push(a.x,a.y+h,a.z,b.x,b.y+h,b.z)}
+const netP=[],netI=[],railP=[],fenceSegments=postCount/2;
+for(let sideIndex=0;sideIndex<2;sideIndex++){
+ const side=sideIndex===0?-1:1;
+ for(let i=0;i<fenceSegments;i++){
+  const t0=i/fenceSegments,t1=(i+1)/fenceSegments;
+  const a=sample(t0,side*23),b=sample(t1,side*23);
+  const A=V(a.x,a.y+.5,a.z),B=V(a.x,a.y+5.5,a.z),C=V(b.x,b.y+.5,b.z),D=V(b.x,b.y+5.5,b.z);
+  pushQuad(netP,netI,A,C,B,D);
+  for(const h of [1.2,3.2,5.3]){railP.push(a.x,a.y+h,a.z,b.x,b.y+h,b.z)}
+ }
 }
 const netGeo=new THREE.BufferGeometry();netGeo.setAttribute('position',new THREE.Float32BufferAttribute(netP,3));netGeo.setIndex(netI);netGeo.computeVertexNormals();
 const net=new THREE.Mesh(netGeo,new THREE.MeshStandardMaterial({color:0x77838b,roughness:1,metalness:0,side:THREE.DoubleSide,transparent:true,opacity:.20,depthWrite:false}));g.add(net);
