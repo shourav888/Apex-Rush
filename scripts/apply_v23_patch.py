@@ -11,6 +11,11 @@ def rep(a,b,label):
  if n!=1: raise SystemExit(f"{label}: expected one match, found {n}")
  s=s.replace(a,b,1)
 
+# Fix v2.2's early read of a later const binding (street-circuit TDZ).
+s=s.replace("grass.map=apexV22StreetCircuit?apexV22ConcreteTexture:grassTexture;grass.color.set(apexV22StreetCircuit?0xffffff:0x8eb08a);",
+            "grass.map=['mc-1929','sg-2008','az-2016','sa-2021','us-2022','us-2023'].includes(APEX_TRACK.id)?apexV22ConcreteTexture:grassTexture;grass.color.set(['mc-1929','sg-2008','az-2016','sa-2021','us-2022','us-2023'].includes(APEX_TRACK.id)?0xffffff:0x8eb08a);")
+s=s.replace("apexV18GrassMat.map=apexV22StreetCircuit?apexV22ConcreteTexture:grassTexture;apexV18GrassMat.color.set(apexV22StreetCircuit?0xffffff:0x8eb08a);",
+            "apexV18GrassMat.map=['mc-1929','sg-2008','az-2016','sa-2021','us-2022','us-2023'].includes(APEX_TRACK.id)?apexV22ConcreteTexture:grassTexture;apexV18GrassMat.color.set(['mc-1929','sg-2008','az-2016','sa-2021','us-2022','us-2023'].includes(APEX_TRACK.id)?0xffffff:0x8eb08a);")
 # More realistic width and smoother, higher-resolution road/kerb meshes.
 s,n=re.subn(r"const trackW=5\.2,roadN=\d+,kerbN=\d+;","const trackW=4.8,roadN=2400,kerbN=6800;",s,count=1)
 if n!=1: raise SystemExit("track width anchor missing")
