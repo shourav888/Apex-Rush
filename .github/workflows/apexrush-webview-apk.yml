@@ -3,10 +3,6 @@ name: Build Apex Rush 2026 Android APK
 on:
   push:
     branches: [main]
-    paths:
-      - 'apexrush_android_bundle.zip'
-      - 'scripts/apply_2026_upgrade.py'
-      - '.github/workflows/apexrush-webview-apk.yml'
   workflow_dispatch:
 
 permissions:
