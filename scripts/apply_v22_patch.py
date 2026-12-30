@@ -216,7 +216,7 @@ if(APEX_TRACK.id==='it-1922'){
   for(const side of [-1,1]){const q=roadPoint(bridgeT,side*(trackW/2+10));box(scene,1.4,10,2.2,poleMat,q.x,q.y+5,q.z)}
   // Start/finish gantry, five red start lights and a Monza pit-building roof fascia.
   // Reuse the renderer's existing start/finish gantry and five start lights; avoid duplicate structures.
-  const fascia=box(scene,154,1.1,1.2,apexV22BoardMats[0],pitCentre.x,pitBuildingPos.y+9,pitCentre.z);fascia.rotation.y=pitYaw;
+  // Existing pit roof and garage fascia provide the correct scale; avoid a floating oversized banner.
   // Monza park canopy: another 220 low-poly trees, all instanced for mobile rendering.
   const parkTrees=new THREE.InstancedMesh(new THREE.ConeGeometry(2.8,9,5),mat(0x28552e,.98),420);
   for(let i=0;i<420;i++){const t=(i+.5)/420,side=i%2?1:-1,p=apexV22Place(t,side,trackW/2+100+(i%7)*10,4);mObj.position.copy(p);mObj.scale.setScalar(.75+(i%5)*.08);mObj.rotation.set(0,0,0);mObj.updateMatrix();parkTrees.setMatrixAt(i,mObj.matrix)}
