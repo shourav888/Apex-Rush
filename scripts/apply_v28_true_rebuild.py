@@ -51,7 +51,7 @@ fn=r'''function makeCar(color,number,isPlayer=false){
  }
  function planform(span,z,chord,y,material){
   const sh=new THREE.Shape();sh.moveTo(-span/2,z+chord*.12);sh.quadraticCurveTo(-span*.34,z-chord*.15,-span*.18,z-chord*.22);sh.lineTo(span*.18,z-chord*.22);sh.quadraticCurveTo(span*.34,z-chord*.15,span/2,z+chord*.12);sh.lineTo(span/2,z+chord*.42);sh.quadraticCurveTo(0,z+chord*.30,-span/2,z+chord*.42);sh.closePath();
-  const m=new THREE.Mesh(new THREE.ShapeGeometry(sh,10),material);m.position.y=y;g.add(m);return m;
+  const m=new THREE.Mesh(new THREE.ShapeGeometry(sh,10),material);m.rotation.x=Math.PI/2;m.position.y=y;g.add(m);return m;
  }
  function link(a,b,r=.025,material=carbon){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),m=new THREE.Mesh(new THREE.CylinderGeometry(r*.7,r,d.length(),7),material);m.position.copy(A.add(B).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());g.add(m)}
  // Monocoque and nose are one smooth lofted body, not stacked cuboids.
