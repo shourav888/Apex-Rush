@@ -19,7 +19,7 @@ s=s.replace("apexV18GrassMat.map=apexV22StreetCircuit?apexV22ConcreteTexture:gra
 # More realistic width and smoother, higher-resolution road/kerb meshes.
 s,n=re.subn(r"const trackW=5\\.2,roadN=\\d+,kerbN=\\d+;","const trackW=4.8,roadN=APEX_TRACK.id==='it-1922'?2800:2400,kerbN=APEX_TRACK.id==='it-1922'?7600:6800;\\n",s,count=1)
 if n!=1: raise SystemExit("track width anchor missing")
-if "const apexV22StreetCircuit=['mc-1929'" not in s or re.search(r"//[^\\n]*const apexV22StreetCircuit=",s):
+if "const apexV22StreetCircuit=['mc-1929'" not in s or any("//" in line and "const apexV22StreetCircuit=" in line and line.index("//") < line.index("const apexV22StreetCircuit=") for line in s.splitlines()):
  raise SystemExit("street-circuit profile declaration missing or swallowed by a line comment")
 s,n=re.subn(r"MathUtils\.clamp\(\(player\.userData\.lateral\|\|0\)\+lateral,-[0-9.]+,[0-9.]+\)","MathUtils.clamp((player.userData.lateral||0)+lateral,-1.72,1.72)",s,count=1)
 if n!=1: raise SystemExit("player lateral limit anchor missing")
