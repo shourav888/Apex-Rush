@@ -306,7 +306,7 @@ const api={id:ID,track,init,initScene,register,buildTrackMeshes,buildTrackLandma
     'Variante Ascari — T8','Variante Ascari — T9','Variante Ascari — T10',
     'Curva Alboreto — T11'
   ];
-  const targetSpeeds=[82,96,292,116,128,178,154,205,190,212,168];
+  const targetSpeeds=[78,92,292,116,120,180,160,205,190,212,180];
   track._turnFractions=turnS.slice();
   track._cornerDetails=cornerNames.map((name,i)=>({
     number:i+1,name:name,progress:turnS[i]??0,
