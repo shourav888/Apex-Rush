@@ -453,5 +453,6 @@ const api={id:ID,track,init,initScene,register,buildTrackMeshes,buildTrackLandma
   };
 })();
 
-// APEX_MONZA_MONOPOSTO_VISUAL_REBUILD_V1: continuous textured asphalt, shaped kerbs, full-width verges, tiered stands and continuous catch fencing.\nroot.ApexRushMonza=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+// APEX_MONZA_MONOPOSTO_VISUAL_REBUILD_V1: continuous textured asphalt, shaped kerbs, full-width verges, tiered stands and continuous catch fencing.
+root.ApexRushMonza=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
