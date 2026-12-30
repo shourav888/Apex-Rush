@@ -209,22 +209,17 @@ if(APEX_TRACK.id==='it-1922'){
   monzaCrowd.instanceMatrix.needsUpdate=true;monzaHeads.instanceMatrix.needsUpdate=true;
   if(monzaCrowd.instanceColor)monzaCrowd.instanceColor.needsUpdate=true;
   scene.add(monzaCrowd,monzaHeads);
-  /* replaced uniform crowd rows with stand-specific seating and colored spectators */
-  for(let i=0;i<0;i++){
-    const si=Math.floor(i/100),j=i%100,t=standT[si],side=si%2?1:-1,p=apexV22Place(t,side,20+(j%3)*1.4,2.2),tan=APEX_TRACK_CURVE.getTangentAt(t).normalize(),along=(j-49.5)*1.12;
-    mObj.position.set(p.x+tan.x*along,p.y+(j%3)*.16,p.z+tan.z*along);mObj.scale.set(1,.75+(j%4)*.08,1);mObj.updateMatrix();monzaCrowd.setMatrixAt(i,mObj.matrix);
-  }
   
   // Historic flyover before Ascari, correctly spanning the circuit rather than running parallel to it.
   const bridgeT=(mt[7]-.018+1)%1,bridgeP=roadPoint(bridgeT,0),bridgeTan=APEX_TRACK_CURVE.getTangentAt(bridgeT).normalize(),bridgeYaw=Math.atan2(bridgeTan.x,bridgeTan.z);
-  const flyover=box(scene,trackW+24,.75,4.2,roofMat,bridgeP.x,bridgeP.y+10,bridgeP.z);flyover.rotation.y=bridgeYaw+Math.PI/2;
+  const flyover=box(scene,trackW+24,.75,4.2,roofMat,bridgeP.x,bridgeP.y+10,bridgeP.z);flyover.rotation.y=bridgeYaw;
   for(const side of [-1,1]){const q=roadPoint(bridgeT,side*(trackW/2+10));box(scene,1.4,10,2.2,poleMat,q.x,q.y+5,q.z)}
   // Start/finish gantry, five red start lights and a Monza pit-building roof fascia.
   // Reuse the renderer's existing start/finish gantry and five start lights; avoid duplicate structures.
   const fascia=box(scene,154,1.1,1.2,apexV22BoardMats[0],pitCentre.x,pitBuildingPos.y+9,pitCentre.z);fascia.rotation.y=pitYaw;
   // Monza park canopy: another 220 low-poly trees, all instanced for mobile rendering.
-  const parkTrees=new THREE.InstancedMesh(new THREE.ConeGeometry(2.8,9,5),mat(0x28552e,.98),220);
-  for(let i=0;i<220;i++){const t=(i+.5)/220,side=i%2?1:-1,p=apexV22Place(t,side,trackW/2+100+(i%7)*10,4);mObj.position.copy(p);mObj.scale.setScalar(.75+(i%5)*.08);mObj.rotation.set(0,0,0);mObj.updateMatrix();parkTrees.setMatrixAt(i,mObj.matrix)}
+  const parkTrees=new THREE.InstancedMesh(new THREE.ConeGeometry(2.8,9,5),mat(0x28552e,.98),420);
+  for(let i=0;i<420;i++){const t=(i+.5)/420,side=i%2?1:-1,p=apexV22Place(t,side,trackW/2+100+(i%7)*10,4);mObj.position.copy(p);mObj.scale.setScalar(.75+(i%5)*.08);mObj.rotation.set(0,0,0);mObj.updateMatrix();parkTrees.setMatrixAt(i,mObj.matrix)}
   parkTrees.instanceMatrix.needsUpdate=true;scene.add(parkTrees);
   window.__apexMonzaTrackAudit={length:5793,width:11.6,corners:11,sectors:[1909,1823,2061],drsZones:3,lightPanels:17,marshalPosts:13};
 }
