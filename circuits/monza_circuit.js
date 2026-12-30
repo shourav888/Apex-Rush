@@ -416,12 +416,12 @@ const api={id:ID,track,init,initScene,register,buildTrackMeshes,buildTrackLandma
     }
     // Start/finish gantry with five red start lamps; all components are low-poly.
     const start=sample(.002,0),yaw=tangentYaw(.002),beam=new THREE.Mesh(new THREE.BoxGeometry(19,.75,.8),material(0x252a30));
-    beam.position.set(start.x,start.y+10,start.z);beam.rotation.y=yaw;detail.add(beam);
+    beam.position.set(start.x,start.y+10,start.z);beam.rotation.y=yaw+Math.PI/2;detail.add(beam);
     const legs=new THREE.InstancedMesh(new THREE.BoxGeometry(.65,10,.65),material(0x343a40),2),obj=new THREE.Object3D();
     for(let i=0;i<2;i++){const p=sample(.002,i?8.8:-8.8);obj.position.set(p.x,p.y+5,p.z);obj.updateMatrix();legs.setMatrixAt(i,obj.matrix)}
     detail.add(legs);
     const lamps=new THREE.InstancedMesh(new THREE.SphereGeometry(.48,6,5),material(0xe32636),5);
-    for(let i=0;i<5;i++){obj.position.set(start.x-3.2+i*1.6,start.y+10.9,start.z);obj.updateMatrix();lamps.setMatrixAt(i,obj.matrix)}
+    for(let i=0;i<5;i++){const lp=sample(.002,-3.2+i*1.6);obj.position.set(lp.x,start.y+10.9,lp.z);obj.rotation.set(0,0,0);obj.scale.set(1,1,1);obj.updateMatrix();lamps.setMatrixAt(i,obj.matrix)}
     detail.add(lamps);
     g.add(detail);
     return g;
@@ -448,8 +448,8 @@ const api={id:ID,track,init,initScene,register,buildTrackMeshes,buildTrackLandma
     const cabinets=instanced(new THREE.BoxGeometry(1.2,1.1,.8),mat(0x59636d),13);
     for(let i=0;i<13;i++){
       const t=track._marshalPosts[i],p=sample(t,(i%2?1:-1)*16);
-      obj.position.set(p.x,p.y+1.1,p.z);obj.updateMatrix();marshal.setMatrixAt(i,obj.matrix);
-      obj.position.set(p.x+1.5,p.y+.55,p.z);obj.updateMatrix();cabinets.setMatrixAt(i,obj.matrix);
+      obj.position.set(p.x,p.y+1.1,p.z);obj.rotation.set(0,0,0);obj.scale.set(1,1,1);obj.updateMatrix();marshal.setMatrixAt(i,obj.matrix);
+      obj.position.set(p.x+1.5,p.y+.55,p.z);obj.rotation.set(0,0,0);obj.scale.set(1,1,1);obj.updateMatrix();cabinets.setMatrixAt(i,obj.matrix);
     }
     detail.add(marshal,cabinets);
     // Monza pit building façade: garage shutters, upper glass band and pit-wall modules.
@@ -469,35 +469,35 @@ const api={id:ID,track,init,initScene,register,buildTrackMeshes,buildTrackLandma
       const s=Math.floor(i/100),j=i%100,t=standTs[s],side=s%2?1:-1,p=sample(t,side*(35+(j%4)*2));
       const along=(j-49.5)*1.15;
       obj.position.set(p.x+Math.cos(tangentYaw(t))*along,p.y+3+(j%3)*.18,p.z-Math.sin(tangentYaw(t))*along);
-      obj.scale.set(1,.8+(j%4)*.08,1);obj.updateMatrix();crowd.setMatrixAt(i,obj.matrix);
+      obj.rotation.set(0,0,0);obj.scale.set(1,.8+(j%4)*.08,1);obj.updateMatrix();crowd.setMatrixAt(i,obj.matrix);
     }
     detail.add(crowd);
     // Historic Monza flyover bridge on the run toward Variante Ascari.
     const bridgeT=fract((turnS[7]??.55)-.018),bp=sample(bridgeT,0),bridgeYaw=tangentYaw(bridgeT);
     const deck=new THREE.Mesh(new THREE.BoxGeometry(34,1.5,4.5),mat(0x777f86));
-    deck.position.set(bp.x,bp.y+10,bp.z);deck.rotation.y=bridgeYaw;detail.add(deck);
+    deck.position.set(bp.x,bp.y+10,bp.z);deck.rotation.y=bridgeYaw+Math.PI/2;detail.add(deck);
     const bridgeSupports=instanced(new THREE.BoxGeometry(1.5,10,2),mat(0x626a72),2);
-    for(let i=0;i<2;i++){const p=sample(bridgeT,i?15:-15);obj.position.set(p.x,p.y+5,p.z);obj.updateMatrix();bridgeSupports.setMatrixAt(i,obj.matrix)}
+    for(let i=0;i<2;i++){const p=sample(bridgeT,i?15:-15);obj.position.set(p.x,p.y+5,p.z);obj.rotation.set(0,0,0);obj.scale.set(1,1,1);obj.updateMatrix();bridgeSupports.setMatrixAt(i,obj.matrix)}
     detail.add(bridgeSupports);
     // Dense Monza park canopy: extra trees use instancing, not hundreds of separate meshes.
     const treeCount=220,trees=instanced(new THREE.ConeGeometry(2.8,9,5),mat(0x28552e),treeCount);
     for(let i=0;i<treeCount;i++){
       const t=fract(i/treeCount+.031),side=i%2?1:-1,p=sample(t,side*(115+(i%9)*9));
-      obj.position.set(p.x,p.y+4.5,p.z);obj.scale.setScalar(.75+(i%5)*.09);obj.updateMatrix();trees.setMatrixAt(i,obj.matrix);
+      obj.position.set(p.x,p.y+4.5,p.z);obj.rotation.set(0,0,0);obj.scale.setScalar(.75+(i%5)*.09);obj.updateMatrix();trees.setMatrixAt(i,obj.matrix);
     }
     detail.add(trees);
     // Tyre stacks at high-risk run-off edges; 96 stacks are batched into one mesh.
     const tyres=instanced(new THREE.CylinderGeometry(.55,.55,.42,8),mat(0x202326),96);
     for(let i=0;i<96;i++){
       const j=Math.floor(i/24),k=i%24,t=turnS[[0,3,7,10][j]],side=k%2?1:-1,p=sample(t+(Math.floor(k/2)-5)*8/LENGTH,side*20);
-      obj.position.set(p.x,p.y+.42,p.z);obj.rotation.set(Math.PI/2,0,tangentYaw(t));obj.updateMatrix();tyres.setMatrixAt(i,obj.matrix);
+      obj.position.set(p.x,p.y+.42,p.z);obj.rotation.set(Math.PI/2,0,tangentYaw(t));obj.scale.set(1,1,1);obj.updateMatrix();tyres.setMatrixAt(i,obj.matrix);
     }
     detail.add(tyres);
     // Marshal light beacons and sector markers remain simple and readable at phone resolution.
     const beacons=instanced(new THREE.BoxGeometry(.45,4,.45),mat(0xe0b51a),22);
     for(let i=0;i<22;i++){
       const t=fract(i/22),p=sample(t,(i%2?1:-1)*13);
-      obj.position.set(p.x,p.y+2,p.z);obj.updateMatrix();beacons.setMatrixAt(i,obj.matrix);
+      obj.position.set(p.x,p.y+2,p.z);obj.rotation.set(0,0,0);obj.scale.set(1,1,1);obj.updateMatrix();beacons.setMatrixAt(i,obj.matrix);
     }
     detail.add(beacons);
     g.add(detail);
