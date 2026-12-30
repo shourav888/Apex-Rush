@@ -305,7 +305,6 @@ const api={id:ID,track,init,initScene,register,buildTrackMeshes,buildTrackLandma
       [3,4].includes(i)?'Roggia':[5,6].includes(i)?'Lesmo':
       [7,8,9].includes(i)?'Ascari':i===10?'Alboreto':'Biassono'
   }));
-  track._cornerMap=track._cornerDetails;
   track._trackWidth={min:10,max:12,visualWidth:11.6};
   track._startFinishStraightMeters=1194.4;
   track._startLineOffsetMeters=309;
