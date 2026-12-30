@@ -2,7 +2,7 @@ name: Build Apex Rush 2026 Android APK # v2.5 Monza integration
 
 on:
   push:
-    branches: [main, upgrade/v2.6-instanced-ai]
+    branches: [main, upgrade/v2.6-instanced-ai, upgrade/monza-circuit-overhaul]
   workflow_dispatch:
 
 permissions:
