@@ -104,7 +104,7 @@ const apexV22BrakeBoards=[];for(const t of apexV22Corners){for(const [dist,label
 for(const q of apexV22BrakeBoards){const labelMat=mat(0x17202b);const face=box(scene,.78,.44,.04,labelMat,q.board.position.x,q.board.position.y,q.board.position.z+.09);face.rotation.y=q.board.rotation.y}
 for(let i=0;i<apexV22Corners.length;i++){const t=apexV22Corners[i],side=i%2?1:-1,p=apexV22Place(t,side,trackW/2+1.1,.13),tan=APEX_TRACK_CURVE.getTangentAt(t).normalize(),yaw=Math.atan2(tan.x,tan.z);for(let k=0;k<3;k++){const sausage=box(scene,.62,.16,1.5,apexV22BoardMats[k%2],p.x+tan.x*(k-1)*1.1,p.y,p.z+tan.z*(k-1)*1.1);sausage.rotation.y=yaw}}
  // 8 grandstands with stepped seating, canopy, access stairs and support frames.
-for(let i=0;i<8;i++){const t=(i+.5)/8,side=i%2?1:-1,p=apexV22Place(t,side,18,0),tan=APEX_TRACK_CURVE.getTangentAt(t).normalize(),g=new THREE.Group();g.position.copy(p);g.rotation.y=Math.atan2(tan.x,tan.z);for(let row=0;row<5;row++){const tier=box(g,24-row*1.2,.42,1.35,mat(row%2?0x65788c:0x8998a8),0,1+row*.72,-row*.45);tier.rotation.x=-.08}for(let col=-1;col<=1;col+=2)box(g,.35,5.4,.35,poleMat,col*11,2.6,-1);const roof=box(g,26,.32,7,roofMat,0,5.7,-1.2);roof.rotation.x=-.06;for(let k=0;k<6;k++)box(g,3.2,.22,.28,apexV22BoardMats[(i+k)%apexV22BoardMats.length],-8+k*3.2,4.5,1.7);scene.add(g)}
+if(APEX_TRACK.id!=='it-1922'){for(let i=0;i<8;i++){const t=(i+.5)/8,side=i%2?1:-1,p=apexV22Place(t,side,18,0),tan=APEX_TRACK_CURVE.getTangentAt(t).normalize(),g=new THREE.Group();g.position.copy(p);g.rotation.y=Math.atan2(tan.x,tan.z);for(let row=0;row<5;row++){const tier=box(g,24-row*1.2,.42,1.35,mat(row%2?0x65788c:0x8998a8),0,1+row*.72,-row*.45);tier.rotation.x=-.08}for(let col=-1;col<=1;col+=2)box(g,.35,5.4,.35,poleMat,col*11,2.6,-1);const roof=box(g,26,.32,7,roofMat,0,5.7,-1.2);roof.rotation.x=-.06;for(let k=0;k<6;k++)box(g,3.2,.22,.28,apexV22BoardMats[(i+k)%apexV22BoardMats.length],-8+k*3.2,4.5,1.7);scene.add(g)}}
 // 56 trackside LED advertisement and venue wayfinding boards (generic, unbranded).
 apexV22Instance(new THREE.BoxGeometry(1,1,1),apexV22BoardMats[0],56,(d,i)=>{const t=(i+.5)/56,side=i%2?1:-1,p=apexV22Place(t,side,6.4,1.55),tan=APEX_TRACK_CURVE.getTangentAt(t).normalize();d.position.copy(p);d.rotation.y=Math.atan2(tan.x,tan.z);d.scale.set(4.4,1.0,.16)});
  // Camera platforms, marshal light cameras and broadcast gantries.
@@ -123,7 +123,7 @@ apexV22Instance(new THREE.BoxGeometry(1,1,1),apexV22SignWhite,72,(d,i)=>{const t
 // Generic DRS/detection boards and pit entry/exit chevrons; actual activation coordinates vary by event.
 for(let i=0;i<4;i++){const t=(.12+i*.21)%1,side=i%2?1:-1,p=apexV22Place(t,side,trackW/2+2.8,1.25),tan=APEX_TRACK_CURVE.getTangentAt(t).normalize(),sign=box(scene,1.7,.82,.14,i%2?apexV22BoardMats[2]:apexV22BoardMats[1],p.x,p.y,p.z);sign.rotation.y=Math.atan2(tan.x,tan.z)}
 // Over-track bridge/cable-camera details on permanent circuits.
-if(!apexV22StreetCircuit){for(const t of [.28,.72]){const p=roadPoint(t,0),tan=APEX_TRACK_CURVE.getTangentAt(t).normalize(),yaw=Math.atan2(tan.x,tan.z),bridge=box(scene,trackW+14,.55,1.2,roofMat,p.x,p.y+7,p.z);bridge.rotation.y=yaw;for(const side of [-1,1]){const q=roadPoint(t,side*(trackW/2+6));box(scene,.42,7,.42,poleMat,q.x,q.y+3.5,q.z)}}}
+if(!apexV22StreetCircuit&&APEX_TRACK.id!=='it-1922'){for(const t of [.28,.72]){const p=roadPoint(t,0),tan=APEX_TRACK_CURVE.getTangentAt(t).normalize(),yaw=Math.atan2(tan.x,tan.z),bridge=box(scene,trackW+14,.55,1.2,roofMat,p.x,p.y+7,p.z);bridge.rotation.y=yaw;for(const side of [-1,1]){const q=roadPoint(t,side*(trackW/2+6));box(scene,.42,7,.42,poleMat,q.x,q.y+3.5,q.z)}}}
  // Circuit-specific visual identity: forest circuits retain trees; desert/street circuits use sand/concrete verge palettes.
 if(['bh-2002','qa-2004','ae-2009','sa-2021'].includes(APEX_TRACK.id)){const sandMat=mat(0xb7a47e,.96);trackRibbon(-trackW/2-36,-trackW/2-22,-.018,sandMat,roadN);trackRibbon(trackW/2+22,trackW/2+36,-.018,sandMat,roadN)}
 if(APEX_TRACK.id==='it-1922'){
@@ -171,20 +171,56 @@ if(APEX_TRACK.id==='it-1922'){
     const p=apexV22Place(t,-1,trackW/2+2.5,1.3),tan=APEX_TRACK_CURVE.getTangentAt(t).normalize(),marker=box(scene,3.8,1.1,.18,apexV22SignDark,p.x,p.y,p.z);marker.rotation.y=Math.atan2(tan.x,tan.z);
   }
   // Five-hundred spectator silhouettes fill the key Monza grandstands in one instanced batch.
-  const monzaCrowd=new THREE.InstancedMesh(new THREE.BoxGeometry(.42,.78,.38),mat(0x9aa4ad,.95),500),mObj=new THREE.Object3D(),standT=[.005,.035,.205,.53,.80];
-  for(let i=0;i<500;i++){
+  const mObj=new THREE.Object3D(),standSpecs=[
+    {t:.025,side:-1,rows:10,bays:36,span:165},{t:.19,side:1,rows:8,bays:26,span:112},
+    {t:.39,side:-1,rows:7,bays:24,span:98},{t:.51,side:1,rows:7,bays:22,span:92},
+    {t:.73,side:1,rows:9,bays:30,span:128},{t:.91,side:-1,rows:8,bays:28,span:116}
+  ],crowdColors=[0xe10623,0x153b78,0xf0f0f0,0x1b1b1b,0x16804a,0xf2c230,0x7b3f98,0xd96a24];
+  const seatMat=mat(0x253b58,.88),standRoofMat=mat(0x343c46,.72),supportMat=mat(0x737c86,.8);
+  const monzaCrowd=new THREE.InstancedMesh(new THREE.BoxGeometry(.32,.56,.28),mat(0xffffff,.92),600);
+  const monzaHeads=new THREE.InstancedMesh(new THREE.SphereGeometry(.115,5,4),mat(0xd6b08b,.92),600);
+  const crowdDummy=new THREE.Object3D();
+  for(let si=0;si<standSpecs.length;si++){
+    const sp=standSpecs[si],center=apexV22Place(sp.t,sp.side,22,0),tan=APEX_TRACK_CURVE.getTangentAt(sp.t).normalize(),yaw=Math.atan2(tan.x,tan.z),g=new THREE.Group();
+    g.position.copy(center);g.rotation.y=yaw;
+    const seats=new THREE.InstancedMesh(new THREE.BoxGeometry(2.1,.38,1.0),seatMat,sp.rows*sp.bays);
+    let seatIndex=0;
+    for(let r=0;r<sp.rows;r++)for(let b=0;b<sp.bays;b++){
+      const along=(b-(sp.bays-1)/2)*(sp.span/sp.bays);
+      crowdDummy.position.set(along,1.15+r*.48,-r*.92);crowdDummy.rotation.set(0,0,0);crowdDummy.updateMatrix();seats.setMatrixAt(seatIndex++,crowdDummy.matrix);
+    }
+    seats.instanceMatrix.needsUpdate=true;g.add(seats);
+    const posts=new THREE.InstancedMesh(new THREE.BoxGeometry(.7,1, .7),supportMat,Math.max(4,Math.floor(sp.bays/5)));
+    for(let i=0;i<posts.count;i++){const along=(i-(posts.count-1)/2)*(sp.span/Math.max(1,posts.count-1));crowdDummy.position.set(along,sp.rows*.34+2.2,-sp.rows*.42);crowdDummy.scale.set(1,sp.rows*.9+4,1);crowdDummy.updateMatrix();posts.setMatrixAt(i,crowdDummy.matrix);crowdDummy.scale.set(1,1,1)}
+    posts.instanceMatrix.needsUpdate=true;g.add(posts);
+    const roof=box(g,sp.span+10,.65,sp.rows*1.15+8,standRoofMat,0,sp.rows*.48+5,-sp.rows*.46-1.4);
+    const fascia=box(g,sp.span+8,.55,.7,apexV22BoardMats[si%apexV22BoardMats.length],0,sp.rows*.48+4.2,2.2);
+    scene.add(g);
+    for(let j=0;j<100;j++){
+      const row=j%5,col=Math.floor(j/5),along=(col-9.5)*5.0,localZ=-row*.92;
+      const x=center.x+Math.cos(yaw)*along+Math.sin(yaw)*localZ;
+      const z=center.z-Math.sin(yaw)*along+Math.cos(yaw)*localZ;
+      const idx=si*100+j;
+      crowdDummy.position.set(x,center.y+1.35+row*.48,z);crowdDummy.scale.set(1,1,1);crowdDummy.updateMatrix();monzaCrowd.setMatrixAt(idx,crowdDummy.matrix);
+      crowdDummy.position.set(x,center.y+1.72+row*.48,z);crowdDummy.scale.setScalar(1);crowdDummy.updateMatrix();monzaHeads.setMatrixAt(idx,crowdDummy.matrix);
+      monzaCrowd.setColorAt(idx,new THREE.Color(crowdColors[(j+si*3)%crowdColors.length]));
+    }
+  }
+  monzaCrowd.instanceMatrix.needsUpdate=true;monzaHeads.instanceMatrix.needsUpdate=true;
+  if(monzaCrowd.instanceColor)monzaCrowd.instanceColor.needsUpdate=true;
+  scene.add(monzaCrowd,monzaHeads);
+  /* replaced uniform crowd rows with stand-specific seating and colored spectators */
+  for(let i=0;i<0;i++){
     const si=Math.floor(i/100),j=i%100,t=standT[si],side=si%2?1:-1,p=apexV22Place(t,side,20+(j%3)*1.4,2.2),tan=APEX_TRACK_CURVE.getTangentAt(t).normalize(),along=(j-49.5)*1.12;
     mObj.position.set(p.x+tan.x*along,p.y+(j%3)*.16,p.z+tan.z*along);mObj.scale.set(1,.75+(j%4)*.08,1);mObj.updateMatrix();monzaCrowd.setMatrixAt(i,mObj.matrix);
   }
-  monzaCrowd.instanceMatrix.needsUpdate=true;scene.add(monzaCrowd);
+  
   // Historic flyover before Ascari, correctly spanning the circuit rather than running parallel to it.
   const bridgeT=(mt[7]-.018+1)%1,bridgeP=roadPoint(bridgeT,0),bridgeTan=APEX_TRACK_CURVE.getTangentAt(bridgeT).normalize(),bridgeYaw=Math.atan2(bridgeTan.x,bridgeTan.z);
   const flyover=box(scene,trackW+24,.75,4.2,roofMat,bridgeP.x,bridgeP.y+10,bridgeP.z);flyover.rotation.y=bridgeYaw+Math.PI/2;
   for(const side of [-1,1]){const q=roadPoint(bridgeT,side*(trackW/2+10));box(scene,1.4,10,2.2,poleMat,q.x,q.y+5,q.z)}
   // Start/finish gantry, five red start lights and a Monza pit-building roof fascia.
-  const gantry=box(scene,19,.75,.8,roofMat,startP.x,startP.y+10,startP.z);gantry.rotation.y=startYaw+Math.PI/2;
-  for(const side of [-1,1]){const q=roadPoint(.002,side*8.8);box(scene,.65,10,.65,apexV22ConcreteBarrier,q.x,q.y+5,q.z)}
-  for(let i=0;i<5;i++){const q=roadPoint(.002,-3.2+i*1.6);box(scene,.72,.5,.5,mat(0xe32636),q.x,q.y+10.85,q.z)}
+  // Reuse the renderer's existing start/finish gantry and five start lights; avoid duplicate structures.
   const fascia=box(scene,154,1.1,1.2,apexV22BoardMats[0],pitCentre.x,pitBuildingPos.y+9,pitCentre.z);fascia.rotation.y=pitYaw;
   // Monza park canopy: another 220 low-poly trees, all instanced for mobile rendering.
   const parkTrees=new THREE.InstancedMesh(new THREE.ConeGeometry(2.8,9,5),mat(0x28552e,.98),220);
