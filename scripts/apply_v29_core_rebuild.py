@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Apex Rush v2.9: replace the patch-stacked prototype with a coherent mobile F1 core."""
 from pathlib import Path
-import json, re, subprocess
+import json, re, subprocess, os
 
 root=Path(".")
-data_path=root/"scripts/f1_tracks_data.json"
+data_path=Path(os.environ.get("GITHUB_WORKSPACE","."))/"scripts/f1_tracks_data.json"
 html_path=next(iter(root.rglob("index.html")),None)
 if not data_path.is_file() or html_path is None:
     raise SystemExit("Required circuit data or Android WebView index.html missing")
@@ -124,6 +124,6 @@ html=template.replace("__TRACKS__",embedded)
 scripts=re.findall(r"<script>(.*?)</script>",html,re.S)
 if not scripts: raise SystemExit("Generated runtime script missing")
 tmp=Path("/tmp/apexrush-v29-check.js");tmp.write_text(scripts[-1],encoding="utf-8")
-subprocess.run(["node","--check",str(tmp)],check=False)
+subprocess.run(["node","--check",str(tmp)],check=True)
 html_path.write_text(html,encoding="utf-8")
 print("Apex Rush v2.9 core replacement written:",html_path,"bytes",html_path.stat().st_size,"tracks",len(tracks))
