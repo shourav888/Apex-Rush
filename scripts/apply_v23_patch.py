@@ -17,8 +17,10 @@ s=s.replace("grass.map=apexV22StreetCircuit?apexV22ConcreteTexture:grassTexture;
 s=s.replace("apexV18GrassMat.map=apexV22StreetCircuit?apexV22ConcreteTexture:grassTexture;apexV18GrassMat.color.set(apexV22StreetCircuit?0xffffff:0x8eb08a);",
             "apexV18GrassMat.map=['mc-1929','sg-2008','az-2016','sa-2021','us-2022','us-2023'].includes(APEX_TRACK.id)?apexV22ConcreteTexture:grassTexture;apexV18GrassMat.color.set(['mc-1929','sg-2008','az-2016','sa-2021','us-2022','us-2023'].includes(APEX_TRACK.id)?0xffffff:0x8eb08a);")
 # More realistic width and smoother, higher-resolution road/kerb meshes.
-s,n=re.subn(r"const trackW=5\.2,roadN=\d+,kerbN=\d+;","const trackW=4.8,roadN=APEX_TRACK.id==='it-1922'?2800:2400,kerbN=APEX_TRACK.id==='it-1922'?7600:6800; // Mobile game units; Monza real width remains 10–12 m.",s,count=1)
+s,n=re.subn(r"const trackW=5\\.2,roadN=\\d+,kerbN=\\d+;","const trackW=4.8,roadN=APEX_TRACK.id==='it-1922'?2800:2400,kerbN=APEX_TRACK.id==='it-1922'?7600:6800;\\n",s,count=1)
 if n!=1: raise SystemExit("track width anchor missing")
+if "const apexV22StreetCircuit=['mc-1929'" not in s or re.search(r"//[^\\n]*const apexV22StreetCircuit=",s):
+ raise SystemExit("street-circuit profile declaration missing or swallowed by a line comment")
 s,n=re.subn(r"MathUtils\.clamp\(\(player\.userData\.lateral\|\|0\)\+lateral,-[0-9.]+,[0-9.]+\)","MathUtils.clamp((player.userData.lateral||0)+lateral,-1.72,1.72)",s,count=1)
 if n!=1: raise SystemExit("player lateral limit anchor missing")
 s,n=re.subn(r"lane:\(i%2\?1:-1\)\*2\.7","lane:(i%2?1:-1)*1.08",s)
