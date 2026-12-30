@@ -2,7 +2,7 @@ name: Build Apex Rush 2026 Android APK # v2.5 Monza integration
 
 on:
   push:
-    branches: [main, upgrade/v2.6-instanced-ai, upgrade/monza-circuit-overhaul]
+    branches: [main, upgrade/v2.6-instanced-ai, upgrade/monza-circuit-overhaul, upgrade/pro-racing-rebuild-2026]
   workflow_dispatch:
 
 permissions:
@@ -62,6 +62,10 @@ jobs:
       - name: Integrate Monza circuit into Android game
         working-directory: ${{ env.PROJECT_DIR }}
         run: python3 "$GITHUB_WORKSPACE/scripts/apply_v25_monza.py"
+
+      - name: Apply Apex Rush v2.6 professional circuit rebuild
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: python3 "$GITHUB_WORKSPACE/scripts/apply_v26_pro_rebuild.py"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
