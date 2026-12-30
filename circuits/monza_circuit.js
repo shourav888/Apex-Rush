@@ -170,117 +170,195 @@ function material(color,opts={}){return new THREE.MeshStandardMaterial({color,ro
 function pushQuad(P,I,a,b,c,d){let k=P.length/3;[a,b,c,d].forEach(p=>P.push(p.x,p.y,p.z));I.push(k,k+1,k+2,k+2,k+1,k+3)}
 function mesh(group,P,I,mat){if(!P.length)return null;let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();let m=new THREE.Mesh(g,mat);group.add(m);return m}
 function sample(t,offset=0){const target=fract(t)*LENGTH;let lo=0,hi=n;while(lo<hi){const mid=(lo+hi)>>1;if(arc[mid]<target)lo=mid+1;else hi=mid}const i=Math.max(0,Math.min(n-1,lo-1)),a=pts[i],b=pts[i+1],seg=arc[i+1]-arc[i],u=seg>0?(target-arc[i])/seg:0,dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=dz/l,nz=-dx/l;return V(a.x+dx*u+nx*offset,a.y+(b.y-a.y)*u,a.z+dz*u+nz*offset)}
-function buildTrackMeshes(tr=track){if(!THREE)throw Error('Call ApexRushMonza.init(THREE, scene) first');const g=new THREE.Group();g.name='MonzaTrack';const P=[[],[],[],[],[],[],[]],I=[[],[],[],[],[],[],[]],w=5.8;
-for(let i=0;i<n;i++){let a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=dz/l,nz=-dx/l,y=a.y+.02;const quad=(idx,lo,hi,yoff=0)=>pushQuad(P[idx],I[idx],V(a.x+nx*lo,y+yoff,a.z+nz*lo),V(a.x+nx*hi,y+yoff,a.z+nz*hi),V(b.x+nx*lo,b.y-a.y+y+yoff,a.z+nz*lo),V(b.x+nx*hi,b.y-a.y+y+yoff,a.z+nz*hi));quad(0,-w,w);quad(4,-w-6,w+6,-.04);const k=1.35;if(Math.floor(arc[i]/4)%2===0){quad(1,-w-k,-w,.07);quad(1,w,w+k,.07)}else{quad(5,-w-k,-w,.07);quad(5,w,w+k,.07)}
-const runoff=Math.abs(K[i])>.0015?2:6;quad(runoff,-w-10,-w-k,-.06);quad(runoff,w+k,w+10,-.06);
-const wall=(side)=>{let lo=side*(w+21),hi=side*(w+22.2);quad(3,Math.min(lo,hi),Math.max(lo,hi),.75)};wall(-1);wall(1);
+function buildTrackMeshes(tr=track){
+ if(!THREE)throw Error('Initialize Three.js first');
+ const g=new THREE.Group();g.name='MonzaContinuousCircuitSurface';
+ const asphaltCanvas=document.createElement('canvas');asphaltCanvas.width=256;asphaltCanvas.height=256;
+ const ac=asphaltCanvas.getContext('2d');ac.fillStyle='#34373b';ac.fillRect(0,0,256,256);
+ let seed=1922;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ for(let i=0;i<11000;i++){const v=Math.floor(35+rand()*42);ac.fillStyle='rgba('+v+','+v+','+v+','+(0.04+rand()*.12)+')';ac.fillRect(rand()*256,rand()*256,1+rand()*2,1+rand()*2)}
+ for(let i=0;i<18;i++){ac.strokeStyle='rgba(15,17,19,.10)';ac.lineWidth=1;ac.beginPath();const y=i*15+rand()*8;ac.moveTo(0,y);ac.lineTo(256,y+rand()*3);ac.stroke()}
+ const asphaltTex=new THREE.CanvasTexture(asphaltCanvas);asphaltTex.wrapS=asphaltTex.wrapT=THREE.RepeatWrapping;asphaltTex.repeat.set(1,Math.max(1,LENGTH/38));asphaltTex.colorSpace=THREE.SRGBColorSpace;asphaltTex.anisotropy=4;
+ function ribbon(name,inner,outer,mat,raise=0,repeat=28){
+  const P=[],UV=[],I=[];
+  for(let i=0;i<=n;i++){
+   const t=arc[i]/LENGTH,p=pts[i],q=pts[Math.min(n,i+1)],dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz)||1,nx=dz/l,nz=-dx/l;
+   for(const side of [-1,1]){
+    const off=side<0?inner:outer;
+    P.push(p.x+nx*off,p.y+raise,p.z+nz*off);
+    UV.push((side+1)*.5,arc[i]/repeat);
+   }
+  }
+  for(let i=0;i<n;i++){const a=i*2,b=a+1,c=a+2,d=a+3;I.push(a,b,c,b,d,c)}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));geo.setIndex(I);geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,mat);m.name=name;m.receiveShadow=true;m.frustumCulled=true;g.add(m);return m;
+ }
+ const asphaltMat=new THREE.MeshStandardMaterial({map:asphaltTex,color:0xffffff,roughness:.94,metalness:0});
+ const shoulderMat=material(0x666b70,{roughness:1}),grassMat=material(C.grass,{roughness:1}),gravelMat=material(C.gravel,{roughness:1});
+ const kerbRed=material(C.red),kerbWhite=material(C.white),edgeMat=material(0xf5f5f2);
+ ribbon('ContinuousAsphalt',-5.8,5.8,asphaltMat,.035,34);
+ ribbon('OuterPavedShoulderL',-9.1,-5.8,shoulderMat,.005,28);
+ ribbon('OuterPavedShoulderR',5.8,9.1,shoulderMat,.005,28);
+ ribbon('GrassVergeL',-18,-9.1,grassMat,-.045,25);
+ ribbon('GrassVergeR',9.1,18,grassMat,-.045,25);
+ // Broad, continuous gravel aprons around the real heavy-braking complexes.
+ const gravelRanges=[[0,.024],[.185,.225],[.515,.56],[.785,.815]];
+ for(const [a,b] of gravelRanges){
+  for(const side of [-1,1]){
+   const start=fract(a),end=fract(b),count=Math.max(4,Math.ceil((b-a)*n));
+   const P=[],I=[];
+   for(let j=0;j<=count;j++){
+    const t=fract(start+(end-start)*j/count),p=sample(t,side*9.2),q=sample(t,side*28);
+    P.push(p.x,p.y-.015,p.z,q.x,q.y-.02,q.z);
+    if(j<count){const k=j*2;I.push(k,k+1,k+2,k+1,k+3,k+2)}
+   }
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setIndex(I);geo.computeVertexNormals();
+   const apron=new THREE.Mesh(geo,gravelMat);apron.name='BrakingZoneGravel';apron.receiveShadow=true;g.add(apron);
+  }
+ }
+ // Thin, unbroken white edge lines follow the road instead of floating rectangular pieces.
+ for(const side of [-1,1])ribbon('WhiteTrackEdge',side*5.72,side*5.86,edgeMat,.075,30);
+ // Kerbs are laid as alternating, slightly raised, individually shaped segments around each apex.
+ for(let corner=0;corner<turnS.length;corner++){
+  const center=turnS[corner],width=corner===0||corner===3||corner===7?1.55:1.15;
+  for(const side of [-1,1]){
+   const segs=18,P=[],I=[];
+   for(let j=0;j<=segs;j++){
+    const t=fract(center+(-30+j*60/segs)/LENGTH),a=sample(t,side*5.82),b=sample(t,side*(5.82+width));
+    P.push(a.x,a.y+.09,a.z,b.x,b.y+.12,b.z);
+    if(j<segs){const k=j*2;I.push(k,k+1,k+2,k+1,k+3,k+2)}
+   }
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setIndex(I);geo.computeVertexNormals();
+   const m=new THREE.Mesh(geo,material(0xffffff));m.name='KerbBase';g.add(m);
+   for(let j=0;j<segs;j++){
+    const t0=fract(center+(-30+j*60/segs)/LENGTH),t1=fract(center+(-30+(j+1)*60/segs)/LENGTH),p0=sample(t0,side*6.15),p1=sample(t1,side*6.15),q0=sample(t0,side*7.15),q1=sample(t1,side*7.15);
+    const arr=[p0,q0,p1,q1],verts=[];for(const p of arr)verts.push(p.x,p.y+.13,p.z);
+    const geo2=new THREE.BufferGeometry();geo2.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo2.setIndex([0,1,2,1,3,2]);geo2.computeVertexNormals();
+    const tile=new THREE.Mesh(geo2,Math.floor(j/2)%2?kerbWhite:kerbRed);tile.name='KerbStripe';g.add(tile);
+   }
+  }
+ }
+ // Raised yellow/black sausage kerbs on Prima Variante, Roggia and Ascari.
+ for(const corner of [0,3,7]){
+  const center=turnS[corner],side=K[indexAt(center)]>=0?-1:1;
+  for(let j=-4;j<5;j++){
+   const t=fract(center+j*3.5/LENGTH),p=sample(t,side*7.55);
+   const bump=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,3.5,6),j%2?material(C.black):material(C.yellow));
+   bump.position.set(p.x,p.y+.32,p.z);bump.rotation.z=Math.PI/2;bump.name='RaisedSausageKerb';g.add(bump);
+  }
+ }
+ // Start/finish, grid boxes and pit-lane divider markings.
+ const markMat=material(0xf6f6f4),markGroup=new THREE.Group();markGroup.name='CircuitPaint';
+ function line(t,offset,along,width,len,ma=markMat){
+  const p=sample(t,offset),a=sample(t-.0002),b=sample(t+.0002),dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,tx=dx/l,tz=dz/l,nx=dz/l,nz=-dx/l,cx=p.x+tx*along,cz=p.z+tz*along,y=p.y+.105;
+  const geo=new THREE.PlaneGeometry(width,len);const mesh0=new THREE.Mesh(geo,ma);mesh0.rotation.x=-Math.PI/2;mesh0.rotation.z=Math.atan2(tz,tx);mesh0.position.set(cx,y,cz);markGroup.add(mesh0);
+ }
+ for(let i=0;i<10;i++)line(fract(.992+i*.0035),i%2?2.1:-2.1,0,1.8,4.2);
+ for(let i=0;i<12;i++)line(.002,-5.7+i*.95,0,.95,1.2);
+ for(const t of [.01,.035,.205,.53,.80,.94])for(const side of [-1,1])line(t,side*6.4,0,.18,9,material(0xffffff));
+ g.add(markGroup);
+ return g;
 }
-mesh(g,P[0],I[0],material(C.road));mesh(g,P[1],I[1],material(C.red));mesh(g,P[2],I[2],material(C.gravel));mesh(g,P[3],I[3],material(C.armco));mesh(g,P[4],I[4],material(C.grass));mesh(g,P[5],I[5],material(C.white));mesh(g,P[6],I[6],material(C.grass));
-const lineP=[],lineI=[];for(let i=0;i<n;i++){let a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=dz/l,nz=-dx/l;pushQuad(lineP,lineI,V(raceLine[i*2]+nx*2,a.y+.045,raceLine[i*2+1]+nz*2),V(raceLine[i*2]-nx*2,a.y+.045,raceLine[i*2+1]-nz*2),V(raceLine[((i+1)%n)*2]+nx*2,b.y+.045,raceLine[((i+1)%n)*2+1]+nz*2),V(raceLine[((i+1)%n)*2]-nx*2,b.y+.045,raceLine[((i+1)%n)*2+1]-nz*2))}
-mesh(g,lineP,lineI,material(C.line));
-// Start/finish stripe and staggered F1 grid boxes on the main straight.
-const markP=[],markI=[];
-function roadMark(t,offset,along,width,length){
- const p=sample(t,offset),a=sample(t-.0005),b=sample(t+.0005),dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,tx=dx/l,tz=dz/l,nx=dz/l,nz=-dx/l;
- const cx=p.x+tx*along,cz=p.z+tz*along,y=p.y+.09;
- const A=V(cx+nx*width/2-tx*length/2,y,cz+nz*width/2-tz*length/2);
- const B=V(cx-nx*width/2-tx*length/2,y,cz-nz*width/2-tz*length/2);
- const Cc=V(cx+nx*width/2+tx*length/2,y,cz+nz*width/2+tz*length/2);
- const D=V(cx-nx*width/2+tx*length/2,y,cz-nz*width/2+tz*length/2);
- pushQuad(markP,markI,A,B,Cc,D);
-}
-roadMark(.002,0,0,12.5,1.3);
-for(let row=0;row<10;row++){
- const t=fract(.992+row*.0042),offset=row%2===0?-2.1:2.1;
- roadMark(t,offset,0,2.0,4.8);
-}
-mesh(g,markP,markI,material(C.white));
-return g}
 function buildTrackTextures(){if(!THREE)throw Error('Initialize Three.js first');const make=(draw)=>{let c=document.createElement('canvas');c.width=c.height=256;let x=c.getContext('2d');draw(x);let t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t};
 const noise=(ctx,base,count,colors)=>{ctx.fillStyle=base;ctx.fillRect(0,0,256,256);for(let i=0;i<count;i++){ctx.fillStyle=colors[i%colors.length];ctx.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*2,1+Math.random()*2)}};
 const asphalt=make(x=>noise(x,'#2a2d33',900,['#292c32','#30333a','#25282e'])),rubber=make(x=>{noise(x,'#34383f',350,['#2e3238','#292d33']);let g=x.createLinearGradient(0,0,256,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,'rgba(0,0,0,.25)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,256,256)}),kerb=make(x=>{for(let i=0;i<8;i++){x.fillStyle=i%2?'#f2f2f2':'#d81e2c';x.fillRect(i*32,0,32,256)}x.strokeStyle='#222';x.lineWidth=2;x.strokeRect(0,0,256,256)}),apex=make(x=>{for(let i=0;i<8;i++){x.fillStyle=i%2?'#1a1a1a':'#f2d81e';x.fillRect(i*32,0,32,256)}}),gravel=make(x=>{noise(x,'#c8b48a',500,['#b8a070','#d8c8a0','#a89060'])}),grass=make(x=>{noise(x,'#3f7a3f',700,['#356e36','#4b8548','#315f31'])}),wall=make(x=>{x.fillStyle='#c2c6cc';x.fillRect(0,0,256,256);x.strokeStyle='#a6abb1';for(let i=0;i<4;i++){x.beginPath();x.moveTo(i*64,0);x.lineTo(i*64,256);x.stroke()}}),sky=make(x=>{let g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#6a90b8');g.addColorStop(1,'#9fb8cc');x.fillStyle=g;x.fillRect(0,0,256,256)});
 textureSet={asphalt,rubber,kerb,apex,gravel,grass,wall,sky};return textureSet}
 function tangentYaw(t){const a=sample(t-.0005),b=sample(t+.0005);return Math.atan2(b.x-a.x,b.z-a.z)}
-function buildTrackLandmarks(tr=track){if(!THREE)throw Error('Initialize Three.js first');let g=new THREE.Group();g.name='MonzaLandmarks';const TREE_COUNT=320;const treeGeo=new THREE.ConeGeometry(3.2,10,5),trunkGeo=new THREE.CylinderGeometry(.5,.7,2.5,5),treeMat=material(C.forest),trunkMat=material(0x4a3520),trees=new THREE.InstancedMesh(treeGeo,treeMat,TREE_COUNT),trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,TREE_COUNT),dummy=new THREE.Object3D();
-for(let i=0;i<TREE_COUNT;i++){let t=fract(i/TREE_COUNT+.015),side=i%2?1:-1,p=sample(t,side*(90+(i%7)*13));dummy.position.set(p.x,p.y+5,p.z);dummy.scale.setScalar(.8+(i%5)*.08);dummy.updateMatrix();trees.setMatrixAt(i,dummy.matrix);dummy.position.y=p.y+1.2;dummy.scale.set(1,1,1);dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix)}g.add(trees,trunks);
-const box=new THREE.BoxGeometry(1,1,1);function building(x,z,sx,sy,sz,col){let m=new THREE.Mesh(box,material(col));m.position.set(x,sy/2,z);m.scale.set(sx,sy,sz);g.add(m);return m}
-let p=sample(.01,-24);building(p.x,p.z,180,16,25,C.pit);building(p.x,p.z+20,170,1,30,0xffffff);
-for(let j=0;j<8;j++){let q=sample([.018,.045,.16,.21,.39,.53,.8,.9][j],j%2?24:-24);building(q.x,q.z,62,7+(j%3)*2,10,0xd8dce2)}
-// Historical oval banking landmark: segmented elevated concrete arc, deliberately low-poly.
-const bankP=[],bankI=[];for(let i=0;i<70;i++){let t=.02+i/70*.34,a=sample(t,180),b=sample(t,190),c=sample(t+.005,180),d=sample(t+.005,190);a.y+=6;b.y+=6;c.y+=6;d.y+=6;pushQuad(bankP,bankI,a,b,c,d)}mesh(g,bankP,bankI,material(C.bank));
-const villa=sample(.62,180);building(villa.x,villa.z,40,20,18,C.villa);
-// Grandstands: low-poly tiered seating, roofs and support columns around the start/finish and key corners.
-const seatMat=material(0x263b58),seatAlt=material(0xc7d0d8),roofMat=material(0x454b52),supportMat=material(0x707780);
-function grandstand(t,side,rows=8,bays=24,span=125){
- const center=sample(t,side*34),yaw=tangentYaw(t);
- const seats=new THREE.InstancedMesh(new THREE.BoxGeometry(2.5,.65,1.15),seatMat,rows*bays);
- const supports=new THREE.InstancedMesh(new THREE.BoxGeometry(1.2,8,1.2),supportMat,Math.max(2,Math.floor(bays/4)));
- const obj=new THREE.Object3D();let k=0;
- for(let r=0;r<rows;r++)for(let b=0;b<bays;b++){
-  const along=(b-(bays-1)/2)*(span/bays),back=r*2.15;
-  obj.position.set(center.x+Math.cos(yaw)*along+Math.sin(yaw)*back,center.y+3+r*1.15,center.z-Math.sin(yaw)*along+Math.cos(yaw)*back);
-  obj.rotation.y=yaw;obj.updateMatrix();seats.setMatrixAt(k++,obj.matrix);
+function buildTrackLandmarks(tr=track){
+ if(!THREE)throw Error('Initialize Three.js first');
+ const g=new THREE.Group();g.name='MonzaTrackEnvironment';
+ const mat=(color,roughness=.86,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+ const concrete=mat(0xb8bec3),darkConcrete=mat(0x626a70),glass=mat(0x7897a9,.22,.32),roofMat=mat(0x353b41,.72,.2),seatA=mat(0x263c55),seatB=mat(0xb7c4ce),grass=mat(0x3c713b,1),treeMat=mat(0x285b30,1);
+ const obj=new THREE.Object3D();
+ // Long, low Monza pit/paddock complex with layered glass, garage openings and a continuous roof.
+ const pit=sample(.006,-29),pitYaw=tangentYaw(.006);
+ function slab(x,y,z,w,h,d,ma,yaw=pitYaw){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),ma);m.position.set(x,y,z);m.rotation.y=yaw;g.add(m);return m}
+ const base=slab(pit.x,pit.y+4,pit.z+24,230,8,30,concrete);
+ slab(pit.x,pit.y+10,pit.z+24,232,1.2,32,darkConcrete);
+ slab(pit.x,pit.y+15,pit.z+24,230,8,30,glass);
+ slab(pit.x,pit.y+19.5,pit.z+24,236,1.1,34,roofMat);
+ // Garage bays as repeated dark recesses under one façade, not detached box buildings.
+ const bayGeo=new THREE.BoxGeometry(12,4.8,.28),bays=new THREE.InstancedMesh(bayGeo,mat(0x31373d,.8),16);
+ const windowGeo=new THREE.BoxGeometry(12,3.6,.18),windows=new THREE.InstancedMesh(windowGeo,glass,16);
+ for(let i=0;i<16;i++){
+  const x=pit.x-105+i*14;
+  obj.position.set(x,pit.y+3.8,pit.z+8);obj.rotation.y=pitYaw;obj.updateMatrix();bays.setMatrixAt(i,obj.matrix);
+  obj.position.set(x,pit.y+14.8,pit.z+8);obj.updateMatrix();windows.setMatrixAt(i,obj.matrix);
  }
- for(let i=0;i<supports.count;i++){
-  const along=(i-(supports.count-1)/2)*(span/Math.max(1,supports.count-1));
-  obj.position.set(center.x+Math.cos(yaw)*along,center.y+4,center.z-Math.sin(yaw)*along);obj.rotation.y=yaw;obj.updateMatrix();supports.setMatrixAt(i,obj.matrix);
+ g.add(bays,windows);
+ // Main grandstands: continuous stepped seating, structural columns and broad cantilever roofs.
+ function grandstand(t,side,rows,baysCount,span){
+  const p=sample(t,side*36),yaw=tangentYaw(t),depth=rows*2.15+7;
+  const seatGeo=new THREE.BoxGeometry(span/baysCount*.9,.5,1.25),seats=new THREE.InstancedMesh(seatGeo,seatA,rows*baysCount);
+  let k=0;
+  for(let r=0;r<rows;r++)for(let b=0;b<baysCount;b++){
+   const along=(b-(baysCount-1)/2)*(span/baysCount),back=r*2.05;
+   obj.position.set(p.x+Math.cos(yaw)*along+Math.sin(yaw)*back,p.y+3.2+r*1.02,p.z-Math.sin(yaw)*along+Math.cos(yaw)*back);
+   obj.rotation.y=yaw;obj.updateMatrix();seats.setMatrixAt(k++,obj.matrix);
+  }
+  const supports=new THREE.InstancedMesh(new THREE.CylinderGeometry(.38,.5,rows*1.1+8,8),darkConcrete,Math.max(4,Math.floor(baysCount/5)));
+  for(let i=0;i<supports.count;i++){
+   const along=(i-(supports.count-1)/2)*(span/(supports.count-1));
+   obj.position.set(p.x+Math.cos(yaw)*along,p.y+(rows*1.1+8)/2,p.z-Math.sin(yaw)*along+depth*.35);
+   obj.rotation.set(0,0,0);obj.updateMatrix();supports.setMatrixAt(i,obj.matrix);
+  }
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(span+12,1.1,depth+8),roofMat);
+  roof.position.set(p.x,p.y+rows*1.02+10,p.z+depth*.48);roof.rotation.y=yaw;g.add(seats,supports,roof);
+  const fascia=new THREE.Mesh(new THREE.BoxGeometry(span+12,2.4,.8),darkConcrete);
+  fascia.position.set(p.x,p.y+rows*1.02+8.5,p.z+depth*.9);fascia.rotation.y=yaw;g.add(fascia);
  }
- const roof=new THREE.Mesh(new THREE.BoxGeometry(span+8,1,rows*2.2+12),roofMat);
- roof.position.set(center.x,center.y+rows*1.15+8,center.z+rows*1.0);roof.rotation.y=yaw;g.add(seats,supports,roof);
-}
-grandstand(.005,-1,10,34,175);grandstand(.035,1,7,22,115);
-grandstand(.205,-1,7,20,105);grandstand(.53,1,8,22,120);grandstand(.80,-1,6,18,95);
-// Trackside sponsor/sector boards and braking-distance boards; deliberately generic, no unlicensed logos.
-function trackBoard(t,side,label,color=0xf2f2f2){
- const p=sample(t,side*18),board=new THREE.Mesh(new THREE.BoxGeometry(15,3.2,.45),material(color));
- board.position.set(p.x,p.y+2.2,p.z);board.rotation.y=tangentYaw(t);g.add(board);
- const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');
- ctx.fillStyle='#161b22';ctx.fillRect(0,0,512,128);ctx.fillStyle='#ffffff';ctx.font='bold 64px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,256,64);
- const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
- const face=new THREE.Mesh(new THREE.PlaneGeometry(14.5,2.8),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
- face.position.set(p.x,p.y+2.2,p.z);face.rotation.y=board.rotation.y;g.add(face);
-}
-for(const t of [.01,.12,.205,.39,.53,.80,.94])trackBoard(t,t%0.2>.1?1:-1,'APEX RUSH');
-for(const t of [.025,.195,.515,.785])trackBoard(t,-1,'150 m',0xffffff);
-// Catch-fence posts: instanced to keep draw calls and mobile GPU cost low.
-const postCount=440,postGeo=new THREE.BoxGeometry(.22,5.5,.22),postMat=material(0x59616a);
-const posts=new THREE.InstancedMesh(postGeo,postMat,postCount),postObj=new THREE.Object3D();
-for(let i=0;i<postCount;i++){
- const t=Math.floor(i/2)/(postCount/2),side=i%2?1:-1,p=sample(t,side*23);
- postObj.position.set(p.x,p.y+2.8,p.z);postObj.updateMatrix();posts.setMatrixAt(i,postObj.matrix);
-}
-g.add(posts);
-// Continuous catch-fence mesh and three horizontal rails, built as batched geometry for mobile GPUs.
-const netP=[],netI=[],railP=[],fenceSegments=postCount/2;
-for(let sideIndex=0;sideIndex<2;sideIndex++){
- const side=sideIndex===0?-1:1;
- for(let i=0;i<fenceSegments;i++){
-  const t0=i/fenceSegments,t1=(i+1)/fenceSegments;
-  const a=sample(t0,side*23),b=sample(t1,side*23);
-  const A=V(a.x,a.y+.5,a.z),B=V(a.x,a.y+5.5,a.z),C=V(b.x,b.y+.5,b.z),D=V(b.x,b.y+5.5,b.z);
-  pushQuad(netP,netI,A,C,B,D);
-  for(const h of [1.2,3.2,5.3]){railP.push(a.x,a.y+h,a.z,b.x,b.y+h,b.z)}
+ grandstand(.006,-1,12,36,190);grandstand(.035,1,9,28,145);
+ grandstand(.205,-1,8,24,130);grandstand(.53,1,9,26,145);grandstand(.80,-1,7,22,115);
+ // Real track perimeter: continuous fence mesh with steel rails and evenly spaced posts.
+ const postCount=520,postGeo=new THREE.BoxGeometry(.16,5.8,.16),posts=new THREE.InstancedMesh(postGeo,darkConcrete,postCount);
+ const fenceP=[],fenceI=[],railP=[];
+ for(let sideIndex=0;sideIndex<2;sideIndex++){
+  const side=sideIndex?1:-1;
+  for(let i=0;i<postCount/2;i++){
+   const t=i/(postCount/2),p=sample(t,side*23);
+   obj.position.set(p.x,p.y+2.9,p.z);obj.rotation.set(0,0,0);obj.updateMatrix();posts.setMatrixAt(sideIndex*(postCount/2)+i,obj.matrix);
+   const q=sample((i+1)/(postCount/2),side*23),a=V(p.x,p.y+.35,p.z),b=V(p.x,p.y+5.8,p.z),c=V(q.x,q.y+.35,q.z),d=V(q.x,q.y+5.8,q.z);
+   const k=fenceP.length/3;fenceP.push(a.x,a.y,a.z,c.x,c.y,c.z,b.x,b.y,b.z,d.x,d.y,d.z);fenceI.push(k,k+2,k+1,k+2,k+3,k+1);
+   for(const h of [1.1,3.1,5.5])railP.push(p.x,p.y+h,p.z,q.x,q.y+h,q.z);
+  }
  }
+ g.add(posts);
+ const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(fenceP,3));fg.setIndex(fenceI);fg.computeVertexNormals();
+ g.add(new THREE.Mesh(fg,new THREE.MeshStandardMaterial({color:0x8c969d,roughness:1,transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false})));
+ const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(railP,3));g.add(new THREE.LineSegments(rg,new THREE.LineBasicMaterial({color:0x89949b,transparent:true,opacity:.7})));
+ // Monza park tree canopy; varied heights, broad crowns, trunk and foliage instanced separately.
+ const treeCount=260,foliage=new THREE.InstancedMesh(new THREE.SphereGeometry(1,7,6),treeMat,treeCount),trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.35,3.2,6),mat(0x493725),treeCount);
+ for(let i=0;i<treeCount;i++){
+  const t=fract(i/treeCount+.02),side=i%2?1:-1,p=sample(t,side*(105+(i%8)*14)),scale=.8+(i%7)*.11;
+  obj.position.set(p.x,p.y+5*scale,p.z);obj.scale.set(3.5*scale,5.4*scale,3.5*scale);obj.rotation.set(0,0,0);obj.updateMatrix();foliage.setMatrixAt(i,obj.matrix);
+  obj.position.set(p.x,p.y+1.6*scale,p.z);obj.scale.set(1,scale,1);obj.updateMatrix();trunks.setMatrixAt(i,obj.matrix);
+ }
+ g.add(foliage,trunks);
+ // Sector boards, DRS boards and 150/100/50 braking references use flat, legible panels.
+ function board(t,side,label,bg=0x20262b){
+  const p=sample(t,side*17),yaw=tangentYaw(t),base=new THREE.Mesh(new THREE.BoxGeometry(7.5,2.6,.35),mat(bg));
+  base.position.set(p.x,p.y+2.4,p.z);base.rotation.y=yaw;g.add(base);
+  const c=document.createElement('canvas');c.width=384;c.height=128;const ctx=c.getContext('2d');
+  ctx.fillStyle='#20262b';ctx.fillRect(0,0,384,128);ctx.fillStyle='#fff';ctx.font='bold 62px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,192,65);
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(7.2,2.35),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
+  face.position.copy(base.position);face.rotation.y=yaw;g.add(face);
+ }
+ for(const t of [.01,.12,.205,.39,.53,.8,.94])board(t,t%0.2>.1?1:-1,'APEX RUSH');
+ for(const t of [.035,.205,.53,.80])for(const d of [150,100,50])board(fract(t-d/LENGTH),-1,String(d),0xf4f4f4);
+ // DRS panels and sector boards are mounted at believable trackside height.
+ for(const z of track._drsZones||[]){const p=sample(z.start,18),m=new THREE.Mesh(new THREE.BoxGeometry(5.5,2,.35),mat(0x00a86b));m.position.set(p.x,p.y+2,p.z);m.rotation.y=tangentYaw(z.start);g.add(m)}
+ // FIA light panels, marshal posts and sector beacons, all instanced.
+ const lights=new THREE.InstancedMesh(new THREE.BoxGeometry(1.4,1.8,.5),mat(0xf0d51b),17);
+ for(let i=0;i<17;i++){const p=sample(fract(i/17),i%2?16:-16);obj.position.set(p.x,p.y+2.1,p.z);obj.updateMatrix();lights.setMatrixAt(i,obj.matrix)}g.add(lights);
+ const marshals=new THREE.InstancedMesh(new THREE.BoxGeometry(.55,1.8,.55),mat(0xf0a400),13);
+ for(let i=0;i<13;i++){const p=sample(fract(i/13),i%2?16:-16);obj.position.set(p.x,p.y+.9,p.z);obj.updateMatrix();marshals.setMatrixAt(i,obj.matrix)}g.add(marshals);
+ // Flyover bridge: curved deck-like mass with approach supports rather than a floating slab.
+ const bt=fract((turnS[7]??.55)-.018),bp=sample(bt),by=tangentYaw(bt);
+ const deck=new THREE.Mesh(new THREE.BoxGeometry(42,1.6,5.2),concrete);deck.position.set(bp.x,bp.y+11,bp.z);deck.rotation.y=by+Math.PI/2;g.add(deck);
+ for(const side of [-1,1]){const p=sample(bt,side*16),pillar=new THREE.Mesh(new THREE.CylinderGeometry(1,1.4,10,8),darkConcrete);pillar.position.set(p.x,p.y+5,p.z);g.add(pillar)}
+ return g;
 }
-const netGeo=new THREE.BufferGeometry();netGeo.setAttribute('position',new THREE.Float32BufferAttribute(netP,3));netGeo.setIndex(netI);netGeo.computeVertexNormals();
-const net=new THREE.Mesh(netGeo,new THREE.MeshStandardMaterial({color:0x77838b,roughness:1,metalness:0,side:THREE.DoubleSide,transparent:true,opacity:.20,depthWrite:false}));g.add(net);
-const railGeo=new THREE.BufferGeometry();railGeo.setAttribute('position',new THREE.Float32BufferAttribute(railP,3));
-g.add(new THREE.LineSegments(railGeo,new THREE.LineBasicMaterial({color:0x89939a,transparent:true,opacity:.75})));
-// Braking-distance boards at the four major chicanes; each set is kept low-poly and instanced-friendly.
-function distanceBoard(t,side,metres){
- const p=sample(t,side*15),board=new THREE.Mesh(new THREE.BoxGeometry(4.4,2.2,.35),material(0xf4f4f4));
- board.position.set(p.x,p.y+1.35,p.z);board.rotation.y=tangentYaw(t);g.add(board);
- const canvas=document.createElement('canvas');canvas.width=256;canvas.height=128;const ctx=canvas.getContext('2d');
- ctx.fillStyle='#f4f4f4';ctx.fillRect(0,0,256,128);ctx.strokeStyle='#161616';ctx.lineWidth=9;ctx.strokeRect(5,5,246,118);
- ctx.fillStyle='#171717';ctx.font='bold 86px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(metres),128,67);
- const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
- const face=new THREE.Mesh(new THREE.PlaneGeometry(4.1,2.0),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
- face.position.set(p.x,p.y+1.35,p.z);face.rotation.y=board.rotation.y;g.add(face);
-}
-for(const base of [.035,.205,.53,.80])for(const d of [200,150,100,50]){
- const t=fract(base-d/LENGTH);distanceBoard(t,-1,d);
-}
-return g}
 function buildTrackLighting(tr=track){if(!THREE)throw Error('Initialize Three.js first');let ambient=new THREE.HemisphereLight(0xcbd9e8,0x3a4a2f,.65),sun=new THREE.DirectionalLight(0xfff4e8,1.15),fill=new THREE.DirectionalLight(0xa8c0e0,.35);sun.position.set(-65,95,30);fill.position.set(40,60,-50);return {sun,ambient,fill}}
 function makeProgressFinder(tr=track){let last=0,p=tr._meshPts,a=tr._arc,N=p.length-1;return (x,z)=>{let best=Infinity,idx=last,uBest=0;for(let pass=0;pass<2;pass++){let lo=pass===0?Math.max(0,last-50):0,hi=pass===0?Math.min(N,last+50):N;if(pass===1&&best<100)break;for(let i=lo;i<hi;i++){let A=p[i],B=p[i+1],dx=B.x-A.x,dz=B.z-A.z,l2=dx*dx+dz*dz||1,u=clamp(((x-A.x)*dx+(z-A.z)*dz)/l2,0,1),ex=x-A.x-u*dx,ez=z-A.z-u*dz,d=ex*ex+ez*ez;if(d<best){best=d;idx=i;uBest=u}}}last=idx;let A=p[idx],B=p[idx+1],dx=B.x-A.x,dz=B.z-A.z,l=Math.hypot(dx,dz)||1,cross=(dx*(z-A.z-uBest*dz)-dz*(x-A.x-uBest*dx))/l;return {t:fract((a[idx]+uBest*l)/LENGTH),lateral:-cross}}}
 const progressFinderCache=new WeakMap();
@@ -524,5 +602,5 @@ const api={id:ID,track,init,initScene,register,buildTrackMeshes,buildTrackLandma
   };
 })();
 
-root.ApexRushMonza=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+// APEX_MONZA_MONOPOSTO_VISUAL_REBUILD_V1: continuous textured asphalt, shaped kerbs, full-width verges, tiered stands and continuous catch fencing.\nroot.ApexRushMonza=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
