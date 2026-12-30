@@ -150,7 +150,7 @@ const K=curvature();
 function indexAt(t){const target=fract(t)*LENGTH;let lo=0,hi=n;while(lo<hi){const mid=(lo+hi)>>1;if(arc[mid]<target)lo=mid+1;else hi=mid}return Math.max(0,Math.min(n-1,lo-1))}
 const cornerDefs=[['T1',.018,75],['T2',-.012,130],['T3',.004,290],['T4',.018,85],['T5',-.009,120],['T6',.011,180],['T7',.011,170],['T8',.022,95],['T9',-.009,130],['T10',.008,140],['T11',.007,250]];
 // Curvature/speed envelopes are assigned around the documented turn sequence.
-const turnS=(()=>{const candidates=[];for(let i=1;i<n-1;i++){const k=Math.abs(K[i]);if(k>Math.abs(K[i-1])&&k>=Math.abs(K[i+1])&&k>.0004)candidates.push({t:arc[i]/LENGTH,s:arc[i],k})}candidates.sort((a,b)=>b.k-a.k);const picked=[];for(const q of candidates){if(picked.every(p=>Math.min(Math.abs(p.s-q.s),LENGTH-Math.abs(p.s-q.s))>220)){picked.push(q);if(picked.length===11)break}}return picked.sort((a,b)=>a.t-b.t).map(q=>q.t)})();
+const turnS=(()=>{const candidates=[];for(let i=1;i<n-1;i++){const k=Math.abs(K[i]);if(k>Math.abs(K[i-1])&&k>=Math.abs(K[i+1])&&k>.0004)candidates.push({t:arc[i]/LENGTH,s:arc[i],k})}candidates.sort((a,b)=>b.k-a.k);const picked=[];for(const q of candidates){if(picked.every(p=>Math.min(Math.abs(p.s-q.s),LENGTH-Math.abs(p.s-q.s))>65)){picked.push(q);if(picked.length===11)break}}return picked.sort((a,b)=>a.t-b.t).map(q=>q.t)})();
 function speedAt(t){const i=indexAt(t),k=Math.abs(K[i]);return clamp(Math.sqrt(8.5/Math.max(.00008,k))*3.6,85,360)}
 const speed=new Float32Array(n),grip=new Float32Array(n),raceLine=new Float32Array(n*2);
 for(let i=0;i<n;i++){const t=arc[i]/LENGTH,p=pts[i],q=pts[(i+1)%n],dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz)||1,nx=dz/l,nz=-dx/l;speed[i]=speedAt(t);grip[i]=.95;let off=0;for(let j=0;j<turnS.length;j++){let d=Math.abs(t-turnS[j]);d=Math.min(d,1-d);if(d<.035)off+=(K[i]>=0?1:-1)*1.4*(1-d/.035)}raceLine[2*i]=p.x+nx*off;raceLine[2*i+1]=p.z+nz*off}
@@ -287,5 +287,233 @@ function checkTrackLimits(car,tr=track){let p=getProgressFinder(tr)(car.x??car.p
 function handleRaceStart(tr=track){if(!raceStartState)raceStartState={phase:'ready',lights:0,started:false,formation:false,penalty:0};if(raceStartState.phase==='ready'){raceStartState.phase='lights';raceStartState.started=false;raceStartState.lights=0;let i=0;const tick=()=>{if(!raceStartState||raceStartState.phase!=='lights')return;if(i<5){raceStartState.lights=++i;if(audioNodes)buildTrackAudio()?.beep(500,.08);setTimeout(tick,500)}else setTimeout(()=>{if(raceStartState.phase==='lights'){raceStartState.phase='green';raceStartState.started=true;raceStartState.lights=0}},1000+Math.random()*2000)};tick()}return raceStartState}
 function initScene(s){scene=s;if(scene){scene.fog=new THREE.Fog(0x8a98a6,200,900);scene.background=new THREE.Color(0x8a98a6)}return scene}
 const api={id:ID,track,init,initScene,register,buildTrackMeshes,buildTrackLandmarks,buildTrackTextures,buildTrackLighting,makeProgressFinder,getProgressFinder,stepTrackPhysics,stepTrackAI,updateTrackHUD,buildTrackAudio,buildTrackCamera,checkTrackLimits,updateTyreModel,handleRaceStart,handleSlipstream,colors:C};
+
+// APEX_MONZA_OVERHAUL_V26 — track-specific geometry, F1 references and low-draw-call details.
+(function(){
+  const cornerNames=[
+    'Prima Variante — T1','Prima Variante — T2','Curva Biassono — T3',
+    'Variante della Roggia — T4','Variante della Roggia — T5',
+    'Lesmo 1 — T6','Lesmo 2 — T7',
+    'Variante Ascari — T8','Variante Ascari — T9','Variante Ascari — T10',
+    'Curva Alboreto — T11'
+  ];
+  const targetSpeeds=[82,96,292,116,128,178,154,205,190,212,168];
+  track._turnFractions=turnS.slice();
+  track._cornerDetails=cornerNames.map((name,i)=>({
+    number:i+1,name:name,progress:turnS[i]??0,
+    targetSpeedKmh:targetSpeeds[i],complex:[0,1].includes(i)?'Prima Variante':
+      [3,4].includes(i)?'Roggia':[5,6].includes(i)?'Lesmo':
+      [7,8,9].includes(i)?'Ascari':i===10?'Alboreto':'Biassono'
+  }));
+  track._cornerMap=track._cornerDetails;
+  track._trackWidth={min:10,max:12,visualWidth:11.6};
+  track._startFinishStraightMeters=1194.4;
+  track._startLineOffsetMeters=309;
+  track._sectorDistances=[1909,1823,2061];
+  track._sectors=[1909/LENGTH,3732/LENGTH,1];
+  track._speedTrapBeforeT1Meters=190;
+  track._intermediatePoints=[
+    {id:'S1',beforeCorner:4,distanceMeters:230},
+    {id:'S2',beforeCorner:8,distanceMeters:210}
+  ];
+  const c7=turnS[6]??.47,c8=turnS[7]??.55,c10=turnS[9]??.76,c11=turnS[10]??.86,c1=turnS[0]??.035;
+  const pos=(t,m)=>fract(t+m/LENGTH);
+  const drs=[
+    {id:'DRS1',detection:pos(c7,-100),start:pos(c7,160),end:pos(c8,-55),detectionNote:'100 m before T7',activationNote:'160 m after T7'},
+    {id:'DRS2',detection:c8,start:pos(c10,130),end:pos(c11,-55),detectionNote:'Entry T8',activationNote:'130 m after T10'},
+    {id:'DRS3',detection:c11,start:pos(c11,20),end:pos(c1,-85),detectionNote:'Entry T11',activationNote:'20 m after T11'}
+  ];
+  track._drsZones=drs;
+  track._drsDetection=drs.map(z=>z.detection);
+  track._drsPoints=drs.map(z=>z.start);
+  track._drsZoneCount=3;
+  track._brakingMarkers=[
+    {t:pos(c1,-200),distance:200,corner:'T1'},
+    {t:pos(turnS[3]??.20,-150),distance:150,corner:'T4'},
+    {t:pos(turnS[7]??.55,-150),distance:150,corner:'T8'},
+    {t:pos(c11,-150),distance:150,corner:'T11'}
+  ];
+  track._marshalPosts=Array.from({length:13},(_,i)=>fract(i/13));
+  track._fiaLightPanels=Array.from({length:17},(_,i)=>fract(i/17));
+  track._drsDetectionLabels=['D1 — 100 m before T7','D2 — T8 entry','D3 — T11 entry'];
+  track._pitLane={width:15,length:150,speedLimit:80,entry:.80,exit:.035};
+  // Curvature-derived speed is retained as the base envelope, with F1-style corner speed caps.
+  for(let i=0;i<n;i++){
+    const t=arc[i]/LENGTH;
+    for(let j=0;j<turnS.length;j++){
+      let d=Math.abs(t-turnS[j]);d=Math.min(d,1-d);
+      const radius= j===2?0.010:j===5||j===6?0.0065:j>=7&&j<=9?0.0045:0.0032;
+      if(d<radius){
+        const blend=1-d/radius;
+        const cap=targetSpeeds[j]+(speed[i]-targetSpeeds[j])*(1-blend*blend);
+        speed[i]=Math.min(speed[i],cap);
+      }
+    }
+    track._speedTarget[i]=speed[i];
+  }
+  const inZone=(t,z)=>z.start<=z.end?(t>=z.start&&t<=z.end):(t>=z.start||t<=z.end);
+  const baseTrackMeshes=api.buildTrackMeshes;
+  api.buildTrackMeshes=function(tr=track){
+    const g=baseTrackMeshes(tr);
+    const detail=new THREE.Group();detail.name='MonzaF1SurfaceDetails';
+    const edgeP=[],edgeI=[],redP=[],redI=[],whiteP=[],whiteI=[],yellowP=[],yellowI=[],blackP=[],blackI=[],gravelP=[],gravelI=[];
+    const addStrip=(P,I,t0,t1,side,inner,width)=>{
+      const a=sample(t0,side*inner),b=sample(t0,side*(inner+width));
+      const c=sample(t1,side*inner),d=sample(t1,side*(inner+width));
+      pushQuad(P,I,a,b,c,d);
+    };
+    // Continuous painted edge lines, segmented kerbs and broad corner-specific gravel aprons.
+    for(let i=0;i<n;i++){
+      const t0=arc[i]/LENGTH,t1=arc[i+1]/LENGTH;
+      for(const side of [-1,1])addStrip(edgeP,edgeI,t0,t1,side,5.55,.16);
+    }
+    for(let j=0;j<turnS.length;j++){
+      const center=turnS[j],complex=[0,1,3,4,7,8,9,10].includes(j);
+      for(const side of [-1,1]){
+        for(let m=-24;m<24;m+=4){
+          const t0=fract(center+(m/LENGTH)),t1=fract(center+((m+4)/LENGTH));
+          const index=Math.floor((m+24)/4);
+          addStrip(index%2?whiteP:redP,index%2?whiteI:redI,t0,t1,side,5.85,1.25);
+        }
+        if(complex){
+          for(let m=-20;m<20;m+=4){
+            const t0=fract(center+(m/LENGTH)),t1=fract(center+((m+4)/LENGTH));
+            addStrip(gravelP,gravelI,t0,t1,side,7.2,20);
+          }
+        }
+      }
+    }
+    // Yellow/black raised sausage kerbs at the three major chicane complexes.
+    for(const j of [0,3,7]){
+      const center=turnS[j],side=(K[indexAt(center)]>=0?-1:1);
+      for(let m=-10;m<10;m+=2.5){
+        const t0=fract(center+m/LENGTH),t1=fract(center+(m+2.5)/LENGTH);
+        const idx=Math.floor((m+10)/2.5);
+        addStrip(idx%2?blackP:yellowP,idx%2?blackI:yellowI,t0,t1,side,7.25,.8);
+      }
+    }
+    mesh(detail,gravelP,gravelI,material(C.gravel));
+    mesh(detail,edgeP,edgeI,material(0xf4f4f4));
+    mesh(detail,redP,redI,material(C.red));
+    mesh(detail,whiteP,whiteI,material(C.white));
+    mesh(detail,yellowP,yellowI,material(C.yellow));
+    mesh(detail,blackP,blackI,material(C.black));
+    // Checkered control line and start-line timing stripe.
+    const checkP=[],checkI=[],stripeP=[],stripeI=[];
+    for(let col=0;col<12;col++){
+      const side=-5.5+col*.92,t0=sample(.002,side),t1=sample(.002,side+.92);
+      const a=sample(.002-.00013,side),b=sample(.002-.00013,side+.92);
+      const c=sample(.002+.00013,side),d=sample(.002+.00013,side+.92);
+      pushQuad(checkP,checkI,a,b,c,d);
+    }
+    const sa=sample(.002,-5.8),sb=sample(.002,5.8),sc=sample(.002+.00022,-5.8),sd=sample(.002+.00022,5.8);
+    pushQuad(stripeP,stripeI,sa,sb,sc,sd);
+    mesh(detail,checkP,checkI,material(0xffffff));
+    mesh(detail,stripeP,stripeI,material(0xf2f2f2));
+    // Trackside DRS markers at all three official activation references.
+    for(const z of drs){
+      const p=sample(z.start,18),board=new THREE.Mesh(new THREE.BoxGeometry(7,2.2,.45),material(0x00a86b));
+      board.position.set(p.x,p.y+2.3,p.z);board.rotation.y=tangentYaw(z.start);detail.add(board);
+    }
+    // Start/finish gantry with five red start lamps; all components are low-poly.
+    const start=sample(.002,0),yaw=tangentYaw(.002),beam=new THREE.Mesh(new THREE.BoxGeometry(19,.75,.8),material(0x252a30));
+    beam.position.set(start.x,start.y+10,start.z);beam.rotation.y=yaw;detail.add(beam);
+    const legs=new THREE.InstancedMesh(new THREE.BoxGeometry(.65,10,.65),material(0x343a40),2),obj=new THREE.Object3D();
+    for(let i=0;i<2;i++){const p=sample(.002,i?8.8:-8.8);obj.position.set(p.x,p.y+5,p.z);obj.updateMatrix();legs.setMatrixAt(i,obj.matrix)}
+    detail.add(legs);
+    const lamps=new THREE.InstancedMesh(new THREE.SphereGeometry(.48,6,5),material(0xe32636),5);
+    for(let i=0;i<5;i++){obj.position.set(start.x-3.2+i*1.6,start.y+10.9,start.z);obj.updateMatrix();lamps.setMatrixAt(i,obj.matrix)}
+    detail.add(lamps);
+    g.add(detail);
+    return g;
+  };
+  const baseLandmarks=api.buildTrackLandmarks;
+  api.buildTrackLandmarks=function(tr=track){
+    const g=baseLandmarks(tr);
+    const detail=new THREE.Group();detail.name='MonzaCircuitInfrastructure';
+    const box=new THREE.BoxGeometry(1,1,1);
+    const mat=(color)=>material(color);
+    const instanced=(geo,ma,count)=>new THREE.InstancedMesh(geo,ma,count);
+    const obj=new THREE.Object3D();
+    // FIA light panels: 17 yellow panels and matching red number plates in two batched meshes.
+    const panels=instanced(new THREE.BoxGeometry(1.8,2.4,.55),mat(0xf0d51b),17);
+    const panelFaces=instanced(new THREE.BoxGeometry(1.2,.55,.12),mat(0xc51f2b),17);
+    for(let i=0;i<17;i++){
+      const t=track._fiaLightPanels[i],side=i%2?1:-1,p=sample(t,side*16);
+      obj.position.set(p.x,p.y+2.5,p.z);obj.rotation.y=tangentYaw(t);obj.updateMatrix();panels.setMatrixAt(i,obj.matrix);
+      obj.position.set(p.x,p.y+3.0,p.z);obj.updateMatrix();panelFaces.setMatrixAt(i,obj.matrix);
+    }
+    detail.add(panels,panelFaces);
+    // Marshal posts, radio cabinets and low safety barriers around the full lap.
+    const marshal=instanced(new THREE.BoxGeometry(.8,2.2,.8),mat(0xf2a900),13);
+    const cabinets=instanced(new THREE.BoxGeometry(1.2,1.1,.8),mat(0x59636d),13);
+    for(let i=0;i<13;i++){
+      const t=track._marshalPosts[i],p=sample(t,(i%2?1:-1)*16);
+      obj.position.set(p.x,p.y+1.1,p.z);obj.updateMatrix();marshal.setMatrixAt(i,obj.matrix);
+      obj.position.set(p.x+1.5,p.y+.55,p.z);obj.updateMatrix();cabinets.setMatrixAt(i,obj.matrix);
+    }
+    detail.add(marshal,cabinets);
+    // Monza pit building façade: garage shutters, upper glass band and pit-wall modules.
+    const pit=sample(.005,-24);
+    const garage=instanced(new THREE.BoxGeometry(10,4.2,.5),mat(0x737d86),12);
+    const windows=instanced(new THREE.BoxGeometry(10,2.2,.35),mat(0x9db5c5),12);
+    for(let i=0;i<12;i++){
+      const x=pit.x-55+i*10;
+      obj.position.set(x,2.6,pit.z+12.8);obj.updateMatrix();garage.setMatrixAt(i,obj.matrix);
+      obj.position.set(x,7.0,pit.z+12.8);obj.updateMatrix();windows.setMatrixAt(i,obj.matrix);
+    }
+    detail.add(garage,windows);
+    // 500 low-poly spectator silhouettes in one draw call, distributed around existing grandstands.
+    const crowd=instanced(new THREE.BoxGeometry(.42,.8,.38),mat(0x9aa4ad),500);
+    const standTs=[.005,.035,.205,.53,.80];
+    for(let i=0;i<500;i++){
+      const s=Math.floor(i/100),j=i%100,t=standTs[s],side=s%2?1:-1,p=sample(t,side*(35+(j%4)*2));
+      const along=(j-49.5)*1.15;
+      obj.position.set(p.x+Math.cos(tangentYaw(t))*along,p.y+3+(j%3)*.18,p.z-Math.sin(tangentYaw(t))*along);
+      obj.scale.set(1,.8+(j%4)*.08,1);obj.updateMatrix();crowd.setMatrixAt(i,obj.matrix);
+    }
+    detail.add(crowd);
+    // Historic Monza flyover bridge on the run toward Variante Ascari.
+    const bridgeT=fract((turnS[7]??.55)-.018),bp=sample(bridgeT,0),bridgeYaw=tangentYaw(bridgeT);
+    const deck=new THREE.Mesh(new THREE.BoxGeometry(34,1.5,4.5),mat(0x777f86));
+    deck.position.set(bp.x,bp.y+10,bp.z);deck.rotation.y=bridgeYaw;detail.add(deck);
+    const bridgeSupports=instanced(new THREE.BoxGeometry(1.5,10,2),mat(0x626a72),2);
+    for(let i=0;i<2;i++){const p=sample(bridgeT,i?15:-15);obj.position.set(p.x,p.y+5,p.z);obj.updateMatrix();bridgeSupports.setMatrixAt(i,obj.matrix)}
+    detail.add(bridgeSupports);
+    // Dense Monza park canopy: extra trees use instancing, not hundreds of separate meshes.
+    const treeCount=220,trees=instanced(new THREE.ConeGeometry(2.8,9,5),mat(0x28552e),treeCount);
+    for(let i=0;i<treeCount;i++){
+      const t=fract(i/treeCount+.031),side=i%2?1:-1,p=sample(t,side*(115+(i%9)*9));
+      obj.position.set(p.x,p.y+4.5,p.z);obj.scale.setScalar(.75+(i%5)*.09);obj.updateMatrix();trees.setMatrixAt(i,obj.matrix);
+    }
+    detail.add(trees);
+    // Tyre stacks at high-risk run-off edges; 96 stacks are batched into one mesh.
+    const tyres=instanced(new THREE.CylinderGeometry(.55,.55,.42,8),mat(0x202326),96);
+    for(let i=0;i<96;i++){
+      const j=Math.floor(i/24),k=i%24,t=turnS[[0,3,7,10][j]],side=k%2?1:-1,p=sample(t+(Math.floor(k/2)-5)*8/LENGTH,side*20);
+      obj.position.set(p.x,p.y+.42,p.z);obj.rotation.set(Math.PI/2,0,tangentYaw(t));obj.updateMatrix();tyres.setMatrixAt(i,obj.matrix);
+    }
+    detail.add(tyres);
+    // Marshal light beacons and sector markers remain simple and readable at phone resolution.
+    const beacons=instanced(new THREE.BoxGeometry(.45,4,.45),mat(0xe0b51a),22);
+    for(let i=0;i<22;i++){
+      const t=fract(i/22),p=sample(t,(i%2?1:-1)*13);
+      obj.position.set(p.x,p.y+2,p.z);obj.updateMatrix();beacons.setMatrixAt(i,obj.matrix);
+    }
+    detail.add(beacons);
+    g.add(detail);
+    return g;
+  };
+  const basePhysics=api.stepTrackPhysics;
+  api.stepTrackPhysics=function(car,input={},dt=1/60,tr=track){
+    const state=basePhysics(car,input,dt,tr),t=state.progress;
+    const zone=(tr._drsZones||[]).find(z=>inZone(t,z));
+    car.drsZone=zone?zone.id:null;
+    car.drsOpen=!!input.drs&&!!zone;
+    state.drs=car.drsOpen;state.drsZone=car.drsZone;
+    return state;
+  };
+})();
+
 root.ApexRushMonza=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
