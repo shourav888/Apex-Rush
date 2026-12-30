@@ -1,8 +1,8 @@
-name: Build Apex Rush 2026 Android APK # v2.5 Monza integration
+name: Build Apex Rush 2026 Android APK # v2.7 Monoposto-style full rebuild
 
 on:
   push:
-    branches: [main, upgrade/v2.6-instanced-ai, upgrade/monza-circuit-overhaul, upgrade/pro-racing-rebuild-2026]
+    branches: [main, upgrade/v2.6-instanced-ai, upgrade/monza-circuit-overhaul, upgrade/pro-racing-rebuild-2026, upgrade/v27-monoposto-full-rebuild]
   workflow_dispatch:
 
 permissions:
@@ -66,6 +66,14 @@ jobs:
       - name: Apply Apex Rush v2.6 professional circuit rebuild
         working-directory: ${{ env.PROJECT_DIR }}
         run: python3 "$GITHUB_WORKSPACE/scripts/apply_v26_pro_rebuild.py"
+
+      - name: Apply v2.7 full Monoposto-style rebuild
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          base64 -d "$GITHUB_WORKSPACE/scripts/apply_v27_full_rebuild.py.gz.b64" | gunzip -c > /tmp/apply_v27_full_rebuild.py
+          python3 /tmp/apply_v27_full_rebuild.py
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
