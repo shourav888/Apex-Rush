@@ -94,6 +94,7 @@ jobs:
           set -euo pipefail
           base64 -d "$GITHUB_WORKSPACE/scripts/apply_v31_v32_combined.py.gz.b64" | gunzip -c > /tmp/apply_v31_v32_combined.py
           python3 /tmp/apply_v31_v32_combined.py
+          python3 "$GITHUB_WORKSPACE/scripts/apply_v33_grid_start_fix.py"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
