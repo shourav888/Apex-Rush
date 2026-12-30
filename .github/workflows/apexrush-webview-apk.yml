@@ -2,7 +2,7 @@ name: Build Apex Rush 2026 Android APK # v2.7 Monoposto-style full rebuild
 
 on:
   push:
-    branches: [main, upgrade/v2.6-instanced-ai, upgrade/monza-circuit-overhaul, upgrade/pro-racing-rebuild-2026, upgrade/v27-monoposto-full-rebuild]
+    branches: [main, upgrade/v2.6-instanced-ai, upgrade/monza-circuit-overhaul, upgrade/pro-racing-rebuild-2026, upgrade/v27-monoposto-full-rebuild, rebuild/monoposto-inspired-core-v29]
   workflow_dispatch:
 
 permissions:
