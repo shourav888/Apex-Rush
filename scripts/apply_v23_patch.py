@@ -27,7 +27,7 @@ if n<1: raise SystemExit("AI lane anchor missing")
 # AI pace is derived from the player's physical speed and the selected circuit length,
 # instead of a fixed value that made the field unnaturally fast.
 rep("const target=.48*c.skill+(ahead?-.06:0);",
-    "const playerPace=THREE.MathUtils.clamp((Math.max(18,speed||0)*22)/APEX_TRACK.length,.22,.62);const target=playerPace*(.975+((c.skill||.95)-.95)*.32)+(ahead?-.025:0);",
+    "const playerPace=THREE.MathUtils.clamp((Math.max(18,speed||0)*22)/APEX_TRACK.length,.22,.62);const monzaIdx=APEX_TRACK._speedTarget?Math.floor((((c.progress%1)+1)%1)*APEX_TRACK._speedTarget.length):0;const monzaCap=APEX_TRACK.id==='it-1922'&&APEX_TRACK._speedTarget?THREE.MathUtils.clamp(Math.sqrt(APEX_TRACK._speedTarget[monzaIdx]/360),.42,1):1;const target=playerPace*(.975+((c.skill||.95)-.95)*.32)*monzaCap+(ahead?-.025:0);",
     "AI pace calibration")
 
 detail=r"""
