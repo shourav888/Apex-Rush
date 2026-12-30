@@ -288,7 +288,7 @@ function handleRaceStart(tr=track){if(!raceStartState)raceStartState={phase:'rea
 function initScene(s){scene=s;if(scene){scene.fog=new THREE.Fog(0x8a98a6,200,900);scene.background=new THREE.Color(0x8a98a6)}return scene}
 const api={id:ID,track,init,initScene,register,buildTrackMeshes,buildTrackLandmarks,buildTrackTextures,buildTrackLighting,makeProgressFinder,getProgressFinder,stepTrackPhysics,stepTrackAI,updateTrackHUD,buildTrackAudio,buildTrackCamera,checkTrackLimits,updateTyreModel,handleRaceStart,handleSlipstream,colors:C};
 
-// APEX_MONZA_OVERHAUL_V26 — track-specific geometry, F1 references and low-draw-call details.
+// APEX_MONZA_OVERHAUL_V26.1 — track-specific geometry, F1 references and low-draw-call details.
 (function(){
   const cornerNames=[
     'Prima Variante — T1','Prima Variante — T2','Curva Biassono — T3',
