@@ -143,18 +143,27 @@ function makeCentreline(){const p=[];for(let i=0;i<controls.length-1;i++){const 
 const raw=makeCentreline();
 function arcTable(p){const a=new Float64Array(p.length);for(let i=1;i<p.length;i++)a[i]=a[i-1]+Math.hypot(p[i].x-p[i-1].x,p[i].z-p[i-1].z);return a}
 function elev(s){const q=s/LENGTH*TAU;return .35*Math.sin(q-.4)+.18*Math.sin(2*q+.8)}
-const pts=raw.map(p=>({...p,y:0})),arc=arcTable(pts),n=pts.length-1;
+let pts=raw.map(p=>({...p,y:0})),arc=arcTable(pts),n=pts.length-1;
 for(let i=0;i<pts.length;i++)pts[i].y=elev(arc[i]);
 function curvature(){const a=new Float32Array(n);for(let i=0;i<n;i++){const p=pts[(i+n-1)%n],q=pts[i],r=pts[(i+1)%n],ux=q.x-p.x,uz=q.z-p.z,vx=r.x-q.x,vz=r.z-q.z,ds=(Math.hypot(ux,uz)+Math.hypot(vx,vz))/2;a[i]=Math.atan2(ux*vz-uz*vx,ux*vx+uz*vz)/Math.max(.01,ds)}return a}
-const K=curvature();
+let K=curvature();
 function indexAt(t){const target=fract(t)*LENGTH;let lo=0,hi=n;while(lo<hi){const mid=(lo+hi)>>1;if(arc[mid]<target)lo=mid+1;else hi=mid}return Math.max(0,Math.min(n-1,lo-1))}
 const cornerDefs=[['T1',.018,75],['T2',-.012,130],['T3',.004,290],['T4',.018,85],['T5',-.009,120],['T6',.011,180],['T7',.011,170],['T8',.022,95],['T9',-.009,130],['T10',.008,140],['T11',.007,250]];
 // Curvature/speed envelopes are assigned around the documented turn sequence.
-const turnS=(()=>{const candidates=[];for(let i=1;i<n-1;i++){const k=Math.abs(K[i]);if(k>Math.abs(K[i-1])&&k>=Math.abs(K[i+1])&&k>.0004)candidates.push({t:arc[i]/LENGTH,s:arc[i],k})}candidates.sort((a,b)=>b.k-a.k);const picked=[];for(const q of candidates){if(picked.every(p=>Math.min(Math.abs(p.s-q.s),LENGTH-Math.abs(p.s-q.s))>65)){picked.push(q);if(picked.length===11)break}}return picked.sort((a,b)=>a.t-b.t).map(q=>q.t)})();
+function detectTurnFractions(){const candidates=[];for(let i=1;i<n-1;i++){const k=Math.abs(K[i]);if(k>Math.abs(K[i-1])&&k>=Math.abs(K[i+1])&&k>.0004)candidates.push({t:arc[i]/LENGTH,s:arc[i],k})}candidates.sort((a,b)=>b.k-a.k);const picked=[];for(const q of candidates){if(picked.every(p=>Math.min(Math.abs(p.s-q.s),LENGTH-Math.abs(p.s-q.s))>65)){picked.push(q);if(picked.length===11)break}}return picked.sort((a,b)=>a.t-b.t).map(q=>q.t)}
+let turnS=detectTurnFractions();
+// Re-anchor progress at the official start/finish position: the Monza start straight is 1,194.4 m to T1.
+const MONZA_SF_SHIFT=fract(turnS[0]-1194.4/LENGTH),shiftDistance=MONZA_SF_SHIFT*LENGTH;
+let shiftIndex=0;while(shiftIndex<n-1&&arc[shiftIndex+1]<shiftDistance)shiftIndex++;
+const shiftSpan=arc[shiftIndex+1]-arc[shiftIndex],shiftU=shiftSpan>0?(shiftDistance-arc[shiftIndex])/shiftSpan:0;
+const startPoint={x:pts[shiftIndex].x+(pts[shiftIndex+1].x-pts[shiftIndex].x)*shiftU,y:pts[shiftIndex].y+(pts[shiftIndex+1].y-pts[shiftIndex].y)*shiftU,z:pts[shiftIndex].z+(pts[shiftIndex+1].z-pts[shiftIndex].z)*shiftU};
+const rotated=[startPoint,...pts.slice(shiftIndex+1,n),...pts.slice(0,shiftIndex+1),{...startPoint}];
+pts=rotated;arc=arcTable(pts);n=pts.length-1;K=curvature();turnS=detectTurnFractions();
+function exportTrackPoints(count=240){const out=[];for(let i=0;i<count;i++){const target=i/count*LENGTH;let lo=0,hi=n;while(lo<hi){const mid=(lo+hi)>>1;if(arc[mid]<target)lo=mid+1;else hi=mid}const j=Math.max(0,Math.min(n-1,lo-1)),span=arc[j+1]-arc[j],u=span>0?(target-arc[j])/span:0;out.push([pts[j].x+(pts[j+1].x-pts[j].x)*u,pts[j].z+(pts[j+1].z-pts[j].z)*u])}return out}
 function speedAt(t){const i=indexAt(t),k=Math.abs(K[i]);return clamp(Math.sqrt(8.5/Math.max(.00008,k))*3.6,85,360)}
 const speed=new Float32Array(n),grip=new Float32Array(n),raceLine=new Float32Array(n*2);
 for(let i=0;i<n;i++){const t=arc[i]/LENGTH,p=pts[i],q=pts[(i+1)%n],dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz)||1,nx=dz/l,nz=-dx/l;speed[i]=speedAt(t);grip[i]=.95;let off=0;for(let j=0;j<turnS.length;j++){let d=Math.abs(t-turnS[j]);d=Math.min(d,1-d);if(d<.035)off+=(K[i]>=0?1:-1)*1.4*(1-d/.035)}raceLine[2*i]=p.x+nx*off;raceLine[2*i+1]=p.z+nz*off}
-const track={id:ID,name:'Autodromo Nazionale Monza',location:'Monza, Italy',length:LENGTH,corners:11,direction:'clockwise',type:'permanent circuit',firstF1Race:1950,lapRecord:'1:21.046',lapRecordHolder:'Rubens Barrichello (2004)',points:controls.map(p=>p.slice()),_pts:pts,_meshPts:pts,_arc:arc,_elev:Float32Array.from(pts,p=>p.y),_racingLine:raceLine,_sfPoint:0,_sfHeading:Math.atan2(pts[1].x-pts[0].x,pts[1].z-pts[0].z),_curvature:K,_speedTarget:speed,_drsPoints:[.42,.94],_drsDetection:[.385,.80],_brakingMarkers:[{t:.035,distance:260,corner:'T1'},{t:.205,distance:140,corner:'T4'},{t:.53,distance:190,corner:'T8'},{t:.80,distance:70,corner:'T11'}],_grip:grip,_bankingMesh:null,_pitLane:{width:15,length:150,speedLimit:80,entry:.80,exit:.035},_isSlipstreamTrack:true,_maxSpeed:360,_sectorDistances:[1909,1823,2061],_sectors:[1909/LENGTH,(1909+1823)/LENGTH,1],_drsZones:[{id:'DRS1',detection:'100 m before T7',activation:'160 m after T7'},{id:'DRS2',detection:'Entry T8',activation:'130 m after T10'},{id:'DRS3',detection:'Entry T11',activation:'20 m after T11'}],_cornerMap:cornerDefs};
+const track={id:ID,name:'Autodromo Nazionale Monza',location:'Monza, Italy',length:LENGTH,corners:11,direction:'clockwise',type:'permanent circuit',firstF1Race:1950,lapRecord:'1:21.046',lapRecordHolder:'Rubens Barrichello (2004)',points:exportTrackPoints(240),_pts:pts,_meshPts:pts,_arc:arc,_elev:Float32Array.from(pts,p=>p.y),_racingLine:raceLine,_sfPoint:0,_sfHeading:Math.atan2(pts[1].x-pts[0].x,pts[1].z-pts[0].z),_curvature:K,_speedTarget:speed,_drsPoints:[.42,.94],_drsDetection:[.385,.80],_brakingMarkers:[{t:.035,distance:260,corner:'T1'},{t:.205,distance:140,corner:'T4'},{t:.53,distance:190,corner:'T8'},{t:.80,distance:70,corner:'T11'}],_grip:grip,_bankingMesh:null,_pitLane:{width:15,length:150,speedLimit:80,entry:.80,exit:.035},_isSlipstreamTrack:true,_maxSpeed:360,_sectorDistances:[1909,1823,2061],_sectors:[1909/LENGTH,(1909+1823)/LENGTH,1],_drsZones:[{id:'DRS1',detection:'100 m before T7',activation:'160 m after T7'},{id:'DRS2',detection:'Entry T8',activation:'130 m after T10'},{id:'DRS3',detection:'Entry T11',activation:'20 m after T11'}],_cornerMap:cornerDefs};
 function register(arr){if(!Array.isArray(arr))throw Error('APEX_TRACKS must be an array');const i=arr.findIndex(x=>x&&x.id===ID);if(i<0)arr.push(track);else arr[i]=track;return track}
 function init(T,s){THREE=T;scene=s||null;return api}
 function material(color,opts={}){return new THREE.MeshStandardMaterial({color,roughness:opts.roughness??.92,metalness:opts.metalness??0,side:opts.side??THREE.FrontSide})}
@@ -336,7 +345,7 @@ const api={id:ID,track,init,initScene,register,buildTrackMeshes,buildTrackLandma
   track._marshalPosts=Array.from({length:13},(_,i)=>fract(i/13));
   track._fiaLightPanels=Array.from({length:17},(_,i)=>fract(i/17));
   track._drsDetectionLabels=['D1 — 100 m before T7','D2 — T8 entry','D3 — T11 entry'];
-  track._pitLane={width:15,length:150,speedLimit:80,entry:.80,exit:.035};
+  track._pitLane={width:15,length:150,speedLimit:80,entry:fract(c11+.012),exit:fract(c1-.02)};
   // Curvature-derived speed is retained as the base envelope, with F1-style corner speed caps.
   for(let i=0;i<n;i++){
     const t=arc[i]/LENGTH;
