@@ -82,4 +82,20 @@ check.write_text(game2,encoding="utf-8")
 try: subprocess.run(["node","--check",str(check)],check=True)
 finally: check.unlink(missing_ok=True)
 if "window.ApexRushMonza.register(APEX_TRACKS)" not in game2: raise SystemExit("Monza registration call missing")
-print("Monza v2.5 integrated into APEX_TRACKS; existing entries retained; JavaScript syntax passed")
+module_start=game2.index("/* "+marker+" */")
+module_end=game2.index("const APEX_TRACKS=",module_start)
+module_code=game2[module_start:module_end]
+probe=r"""
+const vm=require('vm'),fs=require('fs');
+const window={};const ctx={window,globalThis:window,console,Math,Array,Float32Array,Float64Array,Error};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync(0,'utf8'),ctx,{timeout:10000});
+const t=window.ApexRushMonza.track;
+if(!t||t._turnFractions.length!==11||t._cornerDetails.length!==11)throw Error('Monza must expose exactly 11 ordered corners');
+if(Math.abs(t._cornerDetails[0].progress*t.length-1194.4)>35)throw Error('Start/finish to T1 is not the official 1,194.4 m');
+if(t._drsZones.length!==3||t._drsZones.some(z=>![z.start,z.end,z.detection].every(Number.isFinite)))throw Error('Three numeric DRS zones are required');
+if(t.points.length<200)throw Error('Monza centreline export is not high enough resolution');
+if(!Number.isFinite(t._pitLane.entry)||!Number.isFinite(t._pitLane.exit))throw Error('Pit lane entry/exit invalid');
+console.log('Monza module runtime metadata passed: 11 corners, 3 DRS zones, 1,194.4 m start straight, '+t.points.length+' centreline points');
+"""
+subprocess.run(["node","-e",probe],input=module_code,text=True,check=True)
+print("Monza v2.5 integrated; module runtime metadata, 11 corners, 3 DRS zones, start straight and JavaScript syntax passed")
