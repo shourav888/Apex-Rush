@@ -1,4 +1,4 @@
-name: Build Apex Rush 2026 Android APK # v2.6 instanced AI rendering and mobile performance
+name: Build Apex Rush 2026 Android APK # v2.5 Monza integration
 
 on:
   push:
@@ -62,10 +62,6 @@ jobs:
       - name: Integrate Monza circuit into Android game
         working-directory: ${{ env.PROJECT_DIR }}
         run: python3 "$GITHUB_WORKSPACE/scripts/apply_v25_monza.py"
-
-      - name: Apply v2.6 instanced AI performance upgrade
-        working-directory: ${{ env.PROJECT_DIR }}
-        run: python3 "$GITHUB_WORKSPACE/scripts/apply_v26_instanced_ai.py"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
