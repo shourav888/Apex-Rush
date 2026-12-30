@@ -2,7 +2,7 @@ name: Build Apex Rush 2026 Android APK # v2.7 Monoposto-style full rebuild
 
 on:
   push:
-    branches: [main, upgrade/v2.6-instanced-ai, upgrade/monza-circuit-overhaul, upgrade/pro-racing-rebuild-2026, upgrade/v27-monoposto-full-rebuild, rebuild/monoposto-inspired-core-v29, ui/monoposto-inspired-garage-hud-v30]
+    branches: [main, upgrade/v2.6-instanced-ai, upgrade/monza-circuit-overhaul, upgrade/pro-racing-rebuild-2026, upgrade/v27-monoposto-full-rebuild, rebuild/monoposto-inspired-core-v29, ui/monoposto-inspired-garage-hud-v30, rebuild/monoposto-flow-v32-verified]
   workflow_dispatch:
 
 permissions:
@@ -86,6 +86,14 @@ jobs:
       - name: Apply Apex Rush v3.0 premium Monoposto-inspired UI rebuild
         working-directory: ${{ env.PROJECT_DIR }}
         run: python3 "$GITHUB_WORKSPACE/scripts/apply_v30_monoposto_ui.py"
+
+      - name: Apply v3.1 verified race fixes and v3.2 Monoposto-style garage flow
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          base64 -d "$GITHUB_WORKSPACE/scripts/apply_v31_v32_combined.py.gz.b64" | gunzip -c > /tmp/apply_v31_v32_combined.py
+          python3 /tmp/apply_v31_v32_combined.py
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
