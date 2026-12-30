@@ -1,8 +1,8 @@
-name: Build Apex Rush 2026 Android APK # v2.2 full race data, high-resolution F1 circuit geometry and trackside infrastructure
+name: Build Apex Rush 2026 Android APK # v2.6 instanced AI rendering and mobile performance
 
 on:
   push:
-    branches: [main]
+    branches: [main, upgrade/v2.6-instanced-ai]
   workflow_dispatch:
 
 permissions:
@@ -62,6 +62,10 @@ jobs:
       - name: Integrate Monza circuit into Android game
         working-directory: ${{ env.PROJECT_DIR }}
         run: python3 "$GITHUB_WORKSPACE/scripts/apply_v25_monza.py"
+
+      - name: Apply v2.6 instanced AI performance upgrade
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: python3 "$GITHUB_WORKSPACE/scripts/apply_v26_instanced_ai.py"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
