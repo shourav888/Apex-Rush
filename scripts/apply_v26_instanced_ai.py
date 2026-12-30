@@ -62,7 +62,7 @@ function apexV26SyncAI(){
   const positions=[[-.76,.36,-1.03],[.76,.36,-1.03],[-.76,.36,1.03],[.76,.36,1.03]];
   for(let w=0;w<4;w++){
    const q=positions[w];dummy.position.set(q[0],q[1],q[2]);
-   dummy.rotation.set(0,0,Math.PI/2);dummy.scale.set(1,1,1);dummy.updateMatrix();
+   dummy.rotation.set(((typeof elapsed==='number'?elapsed:0)*(c.speed||0)*7)%(Math.PI*2),0,Math.PI/2);dummy.scale.set(1,1,1);dummy.updateMatrix();
    out.multiplyMatrices(base,dummy.matrix);apexV26AI.wheels.setMatrixAt(idx*4+w,out);
   }
  }
