@@ -178,7 +178,7 @@ function buildTrackMeshes(tr=track){
  let seed=1922;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
  for(let i=0;i<11000;i++){const v=Math.floor(35+rand()*42);ac.fillStyle='rgba('+v+','+v+','+v+','+(0.04+rand()*.12)+')';ac.fillRect(rand()*256,rand()*256,1+rand()*2,1+rand()*2)}
  for(let i=0;i<18;i++){ac.strokeStyle='rgba(15,17,19,.10)';ac.lineWidth=1;ac.beginPath();const y=i*15+rand()*8;ac.moveTo(0,y);ac.lineTo(256,y+rand()*3);ac.stroke()}
- const asphaltTex=new THREE.CanvasTexture(asphaltCanvas);asphaltTex.wrapS=asphaltTex.wrapT=THREE.RepeatWrapping;asphaltTex.repeat.set(1,Math.max(1,LENGTH/38));asphaltTex.colorSpace=THREE.SRGBColorSpace;asphaltTex.anisotropy=4;
+ const asphaltTex=new THREE.CanvasTexture(asphaltCanvas);asphaltTex.wrapS=asphaltTex.wrapT=THREE.RepeatWrapping;asphaltTex.repeat.set(1,1);asphaltTex.colorSpace=THREE.SRGBColorSpace;asphaltTex.anisotropy=4;
  function ribbon(name,inner,outer,mat,raise=0,repeat=28){
   const P=[],UV=[],I=[];
   for(let i=0;i<=n;i++){
@@ -193,7 +193,7 @@ function buildTrackMeshes(tr=track){
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));geo.setIndex(I);geo.computeVertexNormals();
   const m=new THREE.Mesh(geo,mat);m.name=name;m.receiveShadow=true;m.frustumCulled=true;g.add(m);return m;
  }
- const asphaltMat=new THREE.MeshStandardMaterial({map:asphaltTex,color:0xffffff,roughness:.94,metalness:0});
+ const asphaltMat=new THREE.MeshStandardMaterial({map:asphaltTex,color:0xffffff,roughness:.94,metalness:0,side:THREE.DoubleSide});
  const shoulderMat=material(0x666b70,{roughness:1}),grassMat=material(C.grass,{roughness:1}),gravelMat=material(C.gravel,{roughness:1});
  const kerbRed=material(C.red),kerbWhite=material(C.white),edgeMat=material(0xf5f5f2);
  ribbon('ContinuousAsphalt',-5.8,5.8,asphaltMat,.035,34);
@@ -219,6 +219,7 @@ function buildTrackMeshes(tr=track){
  // Thin, unbroken white edge lines follow the road instead of floating rectangular pieces.
  ribbon('WhiteTrackEdgeL',-5.86,-5.72,edgeMat,.075,30);ribbon('WhiteTrackEdgeR',5.72,5.86,edgeMat,.075,30);
  // Kerbs are laid as alternating, slightly raised, individually shaped segments around each apex.
+ const kerbRedP=[],kerbRedI=[],kerbWhiteP=[],kerbWhiteI=[];
  for(let corner=0;corner<turnS.length;corner++){
   const center=turnS[corner],width=corner===0||corner===3||corner===7?1.55:1.15;
   for(const side of [-1,1]){
@@ -232,12 +233,13 @@ function buildTrackMeshes(tr=track){
    const m=new THREE.Mesh(geo,material(0xffffff));m.name='KerbBase';g.add(m);
    for(let j=0;j<segs;j++){
     const t0=fract(center+(-30+j*60/segs)/LENGTH),t1=fract(center+(-30+(j+1)*60/segs)/LENGTH),p0=sample(t0,side*6.15),p1=sample(t1,side*6.15),q0=sample(t0,side*7.15),q1=sample(t1,side*7.15);
-    const arr=[p0,q0,p1,q1],verts=[];for(const p of arr)verts.push(p.x,p.y+.13,p.z);
-    const geo2=new THREE.BufferGeometry();geo2.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo2.setIndex([0,1,2,1,3,2]);geo2.computeVertexNormals();
-    const tile=new THREE.Mesh(geo2,Math.floor(j/2)%2?kerbWhite:kerbRed);tile.name='KerbStripe';g.add(tile);
+    const arr=[p0,q0,p1,q1].map(p=>V(p.x,p.y+.13,p.z));
+    if(Math.floor(j/2)%2)pushQuad(kerbWhiteP,kerbWhiteI,arr[0],arr[1],arr[2],arr[3]);
+    else pushQuad(kerbRedP,kerbRedI,arr[0],arr[1],arr[2],arr[3]);
    }
   }
  }
+ mesh(g,kerbRedP,kerbRedI,kerbRed);mesh(g,kerbWhiteP,kerbWhiteI,kerbWhite);
  // Raised yellow/black sausage kerbs on Prima Variante, Roggia and Ascari.
  for(const corner of [0,3,7]){
   const center=turnS[corner],side=K[indexAt(center)]>=0?-1:1;
