@@ -95,9 +95,9 @@ s += "\n<!-- APEX_RUSH_V26_INSTANCED_AI: 21 AI cars use 3 shared GPU batches; pl
 p.write_text(s, encoding="utf-8")
 
 scripts = list(re.finditer(r"<script(?:\s[^>]*)?>(.*?)</script>", s, re.S))
-game_body = next((m.group(1) for m in reversed(scripts) if marker in m.group(1)), None)
+game_body = next((m.group(1) for m in reversed(scripts) if "function apexV26EnsureAI()" in m.group(1) and "function apexV26SyncAI()" in m.group(1)), None)
 if game_body is None:
-    raise SystemExit("v2.6 marker missing from main game script")
+    raise SystemExit("v2.6 AI functions missing from main game script")
 check = p.parent / "apexrush_v26_syntax_check.js"
 check.write_text(game_body, encoding="utf-8")
 try:
